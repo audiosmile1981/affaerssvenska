@@ -108,6 +108,12 @@ textarea.solo{min-height:84px;text-align:left;resize:vertical;font-weight:600}
 .rate button{border-radius:18px;padding:14px 6px;font-weight:700;border:1px solid var(--line);background:var(--surface)}
 .rate .no{color:var(--bad)}.rate .yes{background:var(--ok);border-color:var(--ok);color:#fff}.rate .never{color:var(--muted);font-size:.9rem}
 .hintrow{display:flex;justify-content:flex-end;margin-top:8px}
+#actFront,#hintRow{display:none!important}
+.incard{display:flex;gap:10px;align-items:center;justify-content:flex-end;margin-top:14px}
+.incard .primary{flex:1;max-width:260px}
+.hintbtn{background:none;border:0;color:var(--blue);font-weight:600;padding:10px 6px;font:inherit;font-weight:600;cursor:pointer}
+#card{touch-action:manipulation}
+#card.rev{-webkit-user-select:none;user-select:none}
 .hintrow button{background:none;border:0;color:var(--blue);font-weight:600;padding:6px}
 .done{text-align:center;padding:40px 10px}
 .done b{display:block;font-size:1.4rem;margin-bottom:8px}
@@ -207,7 +213,7 @@ table.st{width:100%;border-collapse:collapse;font-size:.9rem}table.st td,table.s
   <div class="actions rate hidden" id="actBack">
     <button class="no" id="rNo">✗ Nochmal</button><button class="never" id="rNever">Nie wieder</button><button class="yes" id="rYes">✓ Gewusst</button>
   </div>
-  <div class="done hidden" id="done"><b>Geschafft!</b><span id="doneTxt">Für diese Auswahl sind heute keine Karten mehr fällig.</span><br><button class="secondary" id="donePractice" style="margin-top:16px">Freies Üben</button></div>
+  <div class="done hidden" id="done"><b>Geschafft!</b><span id="doneTxt">Für diese Auswahl sind heute keine Karten mehr fällig.</span><br><div class="row" style="gap:8px;justify-content:center;flex-wrap:wrap;margin-top:16px"><button class="secondary" id="doneMore">＋ 5 neue Wörter</button><button class="secondary" id="donePractice">Freies Üben</button></div></div>
 </section>
 
 </div>
@@ -226,7 +232,7 @@ const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}
 let base = EMBEDDED || LS.get("as-data",[]);
 let user = Object.assign({cards:[],colls:[],edits:{},deleted:[],names:{}}, LS.get("as-user",{}));
 let prog = LS.get("as-prog",{});
-let streak = Object.assign({goal:30,days:{},best:0}, LS.get("as-streak",{}));
+let streak = Object.assign({goal:30,ng:10,days:{},best:0}, LS.get("as-streak",{}));
 const saveUser=()=>LS.set("as-user",user), saveProg=()=>LS.set("as-prog",prog), saveStreak=()=>LS.set("as-streak",streak);
 
 function allCards(){
@@ -254,10 +260,16 @@ function curStreak(){
   while((streak.days[dkey(d)]||{}).met){n++;d.setDate(d.getDate()-1)}
   return n;
 }
+// Tagesziel: X neue Wörter + alle fälligen Wiederholungen
+const newToday=()=>{const k=dkey(Date.now());let n=0;for(const id in prog)if(prog[id].intro===k)n++;return n};
+const isNew=c=>!st(c);
+const isRev=c=>{const s=st(c);return !!s&&!s.done&&s.due<=today0()};
+const newLeft=()=>Math.max(0,streak.ng-newToday());
+function dayDone(){return (newLeft()===0||!allCards().some(isNew))&&!allCards().some(isRev)}
 function countToday(inc){
   const k=dkey(Date.now()), t=streak.days[k]||{n:0,met:false};
   if(inc)t.n++; let hit=false;
-  if(!t.met && (t.n>=streak.goal || allCards().filter(isDue).length===0)){t.met=true;hit=true}
+  if(!t.met && dayDone()){t.met=true;hit=true}
   streak.days[k]=t; streak.best=Math.max(streak.best,curStreak()); saveStreak();
   if(hit){fanfare();toast("Tagesziel erreicht! 🎉<br><span style='font-weight:500'>"+curStreak()+" Tag(e) in Folge</span>")}
 }
@@ -306,7 +318,7 @@ let voice=null;
 function pickVoice(){const vs=speechSynthesis.getVoices().filter(v=>(v.lang||"").toLowerCase().replace("_","-").startsWith("sv"));const os=vs.filter(v=>/oskar/i.test(v.name));voice=os.find(v=>/förbättrad|enhanced|premium/i.test(v.name))||os[0]||vs[0]||null}
 if("speechSynthesis" in window){pickVoice();speechSynthesis.onvoiceschanged=pickVoice}
 // ---------- Professionelle Stimme (Google Cloud) ----------
-const VOICES=[["sv-SE-Chirp3-HD-Algenib","Algenib · Mann"],["sv-SE-Chirp3-HD-Puck","Puck · Mann"],["sv-SE-Chirp3-HD-Achernar","Achernar · Frau"],["sv-SE-Chirp3-HD-Callirrhoe","Callirrhoe · Frau"]];
+const VOICES=[["sv-SE-Chirp3-HD-Algenib","Mann 1"],["sv-SE-Chirp3-HD-Puck","Mann 2"],["sv-SE-Chirp3-HD-Achernar","Frau 1"],["sv-SE-Chirp3-HD-Callirrhoe","Frau 2"]];
 const curVoice=()=>{const v=LS.get("as-ttsvoice","");return VOICES.some(x=>x[0]===v)?v:VOICES[0][0]};
 const TTS_SAMPLE="Hej och välkommen! I dag går vi igenom budgeten för nästa kvartal.";
 const SILENT="data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=";
@@ -361,8 +373,10 @@ function yoursHTML(typed,ans){
   if(bd>Math.max(3,Math.round(String(best).length*.45)))return `<div class="yours">Deine Antwort: <span class="diff"><del>${esc(typed.trim())}</del></span></div>`;
   return `<div class="yours">Deine Antwort: <span class="diff">${diffHTML(typed,best)}</span></div><div class="difflegend"><ins>grün</ins> = fehlte · <del>rot</del> = zu viel bzw. falsch</div>`}
 // ---------- Tagesziel als Countdown ----------
-function goalText(){const t=streak.days[dkey(Date.now())]||{n:0,met:false};const rem=Math.max(0,streak.goal-t.n);
-  return (practice?"Frei · ":"")+((t.met||rem===0)?"Tagesziel ✓"+(t.n>streak.goal?" · +"+(t.n-streak.goal):""):"🎯 Tagesziel: noch "+rem)}
+function goalText(){if(practice)return "Freies Üben · "+queue.length+" Karten";
+  const nw=queue.filter(c=>isNew(c)).length,rv=queue.length-nw;
+  if(!queue.length)return "Tagesziel ✓";
+  return (nw?"Neu: "+nw+" · ":"")+"Wiederholen: "+rv}
 // ---------- Wörter exportieren (Excel) ----------
 const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
 function crc32(u){let c=0xFFFFFFFF;for(let i=0;i<u.length;i++)c=CRC[(c^u[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0}
@@ -421,6 +435,7 @@ async function genSentence(key,word,de,topic){
 Lernwort: "${word}"${de?` (deutsche Bedeutung: ${de})`:""}. Ist das Wort deutsch, nimm die gängigste schwedische Entsprechung. Ist es falsch geschrieben, nimm die korrekte Schreibweise. Antworte sofort, ohne lange nachzudenken.
 Bestimme Grundform (bei Substantiven mit en/ett davor), Wortart, Pluralendung bzw. Konjugationsgruppe (1–4 wie in schwedischen Lehrbüchern) und eine kurze deutsche Bedeutung.
 Schreibe EINEN natürlichen, idiomatischen schwedischen Beispielsatz aus dem Arbeitsleben${topic?` (Thema der Sammlung: ${topic})`:""}, 8–16 Wörter, wie ihn ein Muttersprachler im Büro sagen würde. Markiere das Lernwort in genau der Form, in der es im Satz steht, genau einmal mit geschweiften Klammern.
+Variiere den Satzanfang: Der Satz soll nicht automatisch mit „Vi“ beginnen. Wechsle Subjekt und Satzbau ab, z. B. Ich-Form, eine Person (chefen, kunden, kollegan, HR-avdelningen, en namngiven person), eine Frage, ein Nebensatz oder eine Zeit- oder Ortsangabe am Anfang („I morgon …“, „På mötet …“, „När avtalet är klart …“). „Vi“ ist erlaubt, aber nur gelegentlich. Situation für diesen Satz: ${pickSit()}.
 Übersetze den Satz in natürliches Deutsch und setze die Entsprechung des Lernworts samt Artikel in **doppelte Sternchen**.
 Antworte NUR mit JSON, ohne Erklärung und ohne Codeblock:
 {"sv":"ett företag","de":"Unternehmen","typ":"Subst.","info":"-","s":"Hon har arbetat på samma {företag} i tio år.","d":"Sie arbeitet seit zehn Jahren in **demselben Unternehmen**."}
@@ -464,7 +479,9 @@ Antworte NUR mit JSON, ohne Erklärung und ohne Codeblock:
 {"s":"Hon har arbetat på samma {företag} i tio år.","d":"Sie arbeitet seit zehn Jahren in **demselben Unternehmen**."}`;
   return askJSON(key,prompt);
 }
-const CARD_RULES=`Schreibe für jedes Wort EINEN natürlichen, idiomatischen schwedischen Beispielsatz aus dem Arbeitsleben, 8–16 Wörter, wie ihn ein Muttersprachler im Büro sagen würde. Markiere das Lernwort in genau der Form, in der es im Satz steht, genau einmal mit geschweiften Klammern. Übersetze den Satz in natürliches Deutsch und setze die Entsprechung des Lernworts samt Artikel in **doppelte Sternchen**. Antworte sofort, ohne lange nachzudenken.`;
+const SITS=["eine E-Mail an einen Kunden","ein Teammeeting","ein Telefonat mit einem Lieferanten","ein Gespräch zwischen Chefin und Mitarbeiter","eine Verhandlung","ein Bewerbungsgespräch","eine Präsentation vor der Geschäftsleitung","ein Gespräch in der Kaffeeküche","ein Projekt-Update","ein Gespräch mit der HR-Abteilung","eine Notiz im Protokoll","eine Frage an eine Kollegin"];
+const pickSit=()=>SITS[Math.floor(Math.random()*SITS.length)];
+const CARD_RULES=`Schreibe für jedes Wort EINEN natürlichen, idiomatischen schwedischen Beispielsatz aus dem Arbeitsleben, 8–16 Wörter, wie ihn ein Muttersprachler im Büro sagen würde. Variiere die Satzanfänge über alle Sätze hinweg: Keine zwei Sätze sollen gleich beginnen, und höchstens etwa jeder fünfte Satz darf mit „Vi“ anfangen. Wechsle Subjekt, Satzbau und Situation ab (Ich-Form, Chefin, Kunde, Kollege, Frage, Nebensatz oder Zeitangabe am Anfang; E-Mail, Meeting, Telefonat, Verhandlung). Markiere das Lernwort in genau der Form, in der es im Satz steht, genau einmal mit geschweiften Klammern. Übersetze den Satz in natürliches Deutsch und setze die Entsprechung des Lernworts samt Artikel in **doppelte Sternchen**. Antworte sofort, ohne lange nachzudenken.`;
 async function genBatch(key,items,topic){
   const prompt=`Du erstellst Lernkarten für einen deutschsprachigen Erwachsenen, der Business-Schwedisch auf Niveau B1–B2 lernt${topic?` (Thema: ${topic})`:""}.
 ${CARD_RULES}
@@ -684,13 +701,14 @@ function renderHome(){
   const cur=curStreak(); $("sCur").textContent=cur; $("sCurLbl").textContent=cur===1?"Tag in Folge":"Tage in Folge";
   $("sBest").textContent=Math.max(streak.best,cur);
   const t=streak.days[dkey(Date.now())]||{n:0,met:false};
-  $("gBar").style.width=(t.met?100:Math.min(100,t.n/streak.goal*100))+"%";
-  $("gTxt").textContent=t.met?("Tagesziel erreicht · "+t.n+" Karten heute"):(t.n+" von "+streak.goal+" Karten heute richtig · oder alle fälligen erledigen");
+  const nt=Math.min(newToday(),streak.ng),rvl=allCards().filter(isRev).length;
+  $("gBar").style.width=(t.met?100:Math.min(100,nt/streak.ng*100))+"%";
+  $("gTxt").textContent=t.met?("Tagesziel erreicht · "+t.n+" Karten heute richtig"):("Neue Wörter: "+nt+" von "+streak.ng+" · Wiederholungen offen: "+rvl);
   const w=$("week");w.innerHTML="";const d=new Date();d.setHours(12,0,0,0);const off=(d.getDay()+6)%7;d.setDate(d.getDate()-off);
   ["Mo","Di","Mi","Do","Fr","Sa","So"].forEach((n,i)=>{const k=dkey(d);const on=(streak.days[k]||{}).met;const isT=k===dkey(Date.now());
     w.insertAdjacentHTML("beforeend",`<div class="day"><div class="dot${on?" on":""}${isT?" today":""}"></div>${n}</div>`);d.setDate(d.getDate()+1)});
   $("noData").classList.toggle("hidden",base.length>0);
-  const cs=allCards(),due=cs.filter(isDue).length; $("learnAll").textContent=due?"Lernen":"Nichts fällig – Freies Üben";
+  const cs=allCards(),due=cs.filter(isRev).length+Math.min(newLeft(),cs.filter(isNew).length); $("learnAll").textContent=due?"Lernen":"Nichts fällig – Freies Üben";
   const g=$("grid");g.innerHTML="";let lastBook="";
   collections().forEach(col=>{const items=cs.filter(col.match),s=statsOf(items);
     if(col.book!==lastBook){lastBook=col.book;g.insertAdjacentHTML("beforeend",`<div class="muted small" style="grid-column:1/-1;font-weight:700;margin-top:6px;text-transform:uppercase;letter-spacing:.04em">${esc(col.book)}</div>`)}
@@ -705,7 +723,7 @@ function renderColl(){
   const col=getColl(curColl);if(!col){show("vHome");renderHome();return}
   $("collName").textContent=col.name;
   const items=allCards().filter(col.match);
-  const nd=items.filter(isDue).length;$("collLearn").textContent=nd?"Lernen ("+nd+" fällig)":"Freies Üben";
+  const nd=items.filter(isRev).length+Math.min(newLeft(),items.filter(isNew).length);$("collLearn").textContent=nd?"Lernen ("+nd+" fällig)":"Freies Üben";
   $("collReset").classList.toggle("hidden",!items.some(c=>st(c)));
   const miss=items.filter(c=>c.t==="v"&&!c.s).length;$("collFill").classList.toggle("hidden",!miss);$("collFill").textContent=`✨ Sätze für ${miss} Karte${miss===1?"":"n"} ohne Satz ergänzen`;
   const L=$("collList");L.innerHTML=items.length?"":`<div class="empty" style="border:0">Noch keine Karten. Tippe auf „+ Karte“.</div>`;
@@ -740,7 +758,7 @@ function renderStats(){
   h+=`</table></div>`;
   // Letzte 14 Tage
   const arr=[];for(let i=13;i>=0;i--){const x=new Date();x.setHours(12,0,0,0);x.setDate(x.getDate()-i);const k=dkey(x);arr.push({k,d:x,n:(streak.days[k]||{}).n||0,met:(streak.days[k]||{}).met})}
-  const mx=Math.max(streak.goal,...arr.map(a=>a.n));
+  const mx=Math.max(1,...arr.map(a=>a.n));
   h+=`<div class="statbox" style="margin-top:10px"><span>Richtige Karten der letzten 14 Tage (grün = Tagesziel erreicht)</span>
    <div class="bars">${arr.map(a=>`<div class="${a.met?"met":""}" style="height:${a.n/mx*100}%" title="${a.n}"></div>`).join("")}</div>
    <div class="barlbl">${arr.map(a=>`<span>${a.d.getDate()}.</span>`).join("")}</div></div>`;
@@ -792,22 +810,25 @@ Antworte sofort, ohne lange nachzudenken. Antworte NUR mit JSON, ohne Erklärung
   return askJSON(key,prompt);
 }
 // ---------- Lernen ----------
-let queue=[],cur=null,revealed=false,hintLvl=0,from="vHome",practice=false,tries=0;
+let queue=[],cur=null,revealed=false,hintLvl=0,from="vHome",practice=false,tries=0,failed=new Set(),extraNew=0,lastTap=0,tapTimer=null;
 function startLearn(filter,back){lastFilter=filter;undoStack=[];setTimeout(updUndo);
   const cs=allCards().filter(filter);
-  practice=false;queue=[...cs.filter(c=>st(c)&&isDue(c)),...cs.filter(c=>!st(c))];
+  practice=false;failed=new Set();
+  const rv=cs.filter(isRev).sort((a,b)=>(st(b).lvl||0)-(st(a).lvl||0));
+  queue=[...cs.filter(isNew).slice(0,extraNew||newLeft()),...rv];extraNew=0;
   from=back;show("vLearn");next();
 }
 function startPractice(filter,back){
   const cs=allCards().filter(filter).filter(c=>!(st(c)&&st(c).never));
   for(let i=cs.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[cs[i],cs[j]]=[cs[j],cs[i]]}
-  practice=true;undoStack=[];setTimeout(updUndo);queue=cs;from=back;show("vLearn");next();
+  practice=true;failed=new Set();undoStack=[];setTimeout(updUndo);queue=cs;from=back;show("vLearn");next();
 }
 function cardHead(c){return `<div class="cardtop"><span>${esc(c.coll?(getColl(c.coll)||{}).name||"":(c.b==="rv"?"Rivstart "+c.k:c.b==="fx"?"Fortnox · "+(FX_CHAPTERS[c.k]||""):(CHAPTERS[c.k]||"").split(" – ")[0]))}</span><span class="row" style="gap:6px">${practice?"":plantBadge(c)}<button id="editCur" aria-label="Karte bearbeiten">✎</button></span></div>`}
 function next(){
   $("left").textContent=goalText();tries=0;
   if(!queue.length){["card","actFront","actBack","hintRow"].forEach(i=>$(i).classList.add("hidden"));$("done").classList.remove("hidden");
-    $("doneTxt").textContent=practice?"Du hast alle Karten dieser Auswahl einmal frei geübt.":"Für diese Auswahl sind heute keine Karten mehr fällig.";return}
+    $("doneTxt").textContent=practice?"Du hast alle Karten dieser Auswahl einmal frei geübt.":(dayDone()?"Tagesziel erreicht: Deine neuen Wörter und alle Wiederholungen für heute sind erledigt.":"Für diese Auswahl ist heute nichts mehr dran.");
+    $("doneMore").classList.toggle("hidden",practice||!allCards().filter(lastFilter).some(isNew));return}
   cur=queue[0];revealed=false;hintLvl=0;
   ["card","actFront","hintRow"].forEach(i=>$(i).classList.remove("hidden"));$("actBack").classList.add("hidden");$("done").classList.add("hidden");
   const c=cur;let h=cardHead(c);
@@ -821,8 +842,10 @@ function next(){
     }else h+=`<input class="gap solo" id="gap" enterkeyhint="go" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Auf Schwedisch …">`;
     h+=`<div class="msg" id="msg"></div>`;
   }
-  $("card").innerHTML=h;$("card").style.transform="";
+  h+=`<div class="incard"><button class="hintbtn" id="hint2" type="button">Hinweis</button><button class="primary" id="check2" type="button">Aufdecken</button></div>`;
+  $("card").innerHTML=h;$("card").style.transform="";$("card").classList.remove("rev");
   $("editCur").onclick=()=>editCard(c,true);
+  $("check2").onclick=reveal;$("hint2").onclick=hint;
   const g=$("gap");g.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();reveal()}});
   setTimeout(()=>g.focus({preventScroll:true}),60);
   ttsPrefetch(sayOf(c));
@@ -854,7 +877,8 @@ function reveal(){
   const hc=LS.get("as-twhint",0);if(hc<6&&(c.s||c.t==="w")){h+=`<div class="muted small" style="margin-top:8px">Tipp: Wort im schwedischen Satz antippen → eigene Karte</div>`;LS.set("as-twhint",hc+1)}
   const say=sayOf(c);
   h+=`<div class="tools"><button class="tool" id="say">🔊 ${c.t==="w"||!c.s?"Anhören":"Satz"}</button></div>`;
-  $("card").innerHTML=h;$("editCur").onclick=()=>editCard(c,true);$("say").onclick=()=>speak(say);
+  const dh=LS.get("as-dbhint",0);if(dh<5){h+=`<div class="muted small" style="margin-top:6px">Tipp: Doppeltippen auf die Karte = ✓ Gewusst</div>`;LS.set("as-dbhint",dh+1)}
+  $("card").innerHTML=h;$("card").classList.add("rev");$("editCur").onclick=()=>editCard(c,true);$("say").onclick=()=>speak(say);
   $("actFront").classList.add("hidden");$("hintRow").classList.add("hidden");$("actBack").classList.remove("hidden");
   if(SND())speak(say);
 }
@@ -863,18 +887,20 @@ function rate(kind){
   if(!revealed||busy)return;busy=true;const c=cur;
   // Schnappschuss für „Rückgängig“
   const dk=dkey(Date.now());
-  undoStack.push({card:c,prev:prog[c.id]?JSON.parse(JSON.stringify(prog[c.id])):null,day:streak.days[dk]?JSON.parse(JSON.stringify(streak.days[dk])):null,best:streak.best,dk});
+  undoStack.push({card:c,prev:prog[c.id]?JSON.parse(JSON.stringify(prog[c.id])):null,day:streak.days[dk]?JSON.parse(JSON.stringify(streak.days[dk])):null,best:streak.best,dk,wasFailed:failed.has(c.id),requeued:kind==="no"});
   if(undoStack.length>30)undoStack.shift();
-  if(!practice){const s=prog[c.id]?Object.assign({},prog[c.id]):{lvl:0};
-    if(kind==="yes"){if(s.lvl>=STEPS.length)s.done=true;else{s.due=today0()+STEPS[s.lvl]*DAY;s.lvl++}}
+  if(!practice){const s=prog[c.id]?Object.assign({},prog[c.id]):{lvl:0,intro:dkey(Date.now())};
+    if(kind==="yes"){if(failed.has(c.id)){}else if(s.lvl>=STEPS.length)s.done=true;else{s.due=today0()+STEPS[s.lvl]*DAY;s.lvl++}}
     else if(kind==="no"){s.lvl=0;s.due=today0()+DAY;s.done=false}
     else{s.done=true;s.never=true}
     prog[c.id]=s;saveProg();}
+  if(kind==="no")failed.add(c.id);
+  const after=()=>{const x=queue.shift();if(kind==="no")queue.push(allCards().find(y=>y.id===x.id)||x);busy=false;next();updUndo()};
   sfx(kind);countToday(kind==="yes");
   const p=$("plant");
   if(p&&!practice&&kind!=="never"){p.outerHTML=plantBadge(c);const np=$("plant");np.classList.add(kind==="yes"?"grow":"wilt");
-    setTimeout(()=>flyOut(kind,()=>{queue.shift();busy=false;next();updUndo()}),420)}
-  else flyOut(kind,()=>{queue.shift();busy=false;next();updUndo()});
+    setTimeout(()=>flyOut(kind,after),420)}
+  else flyOut(kind,after);
 }
 function flyOut(kind,cb){
   const el=$("card"),dir=kind==="no"?-1:1;
@@ -891,6 +917,8 @@ function undo(){
   const u=undoStack.pop();if(!u)return;stopSpeech();
   if(u.prev)prog[u.card.id]=u.prev;else delete prog[u.card.id];saveProg();
   if(u.day)streak.days[u.dk]=u.day;else delete streak.days[u.dk];streak.best=u.best;saveStreak();
+  if(u.requeued){for(let i=queue.length-1;i>=0;i--)if(queue[i].id===u.card.id){queue.splice(i,1);break}}
+  if(!u.wasFailed)failed.delete(u.card.id);
   const fresh=allCards().find(x=>x.id===u.card.id)||u.card;
   queue.unshift(fresh);sfx("undo");next();updUndo();toast("Rückgängig gemacht");
 }
@@ -1062,7 +1090,8 @@ function renameColl(){
 }
 function settings(){
   sheet(`<h2>Einstellungen</h2>
-   <label>Tagesziel (Karten pro Tag)</label><input id="sGoal" type="number" min="1" max="500" value="${streak.goal}">
+   <label>Tagesziel: neue Wörter pro Tag</label><input id="sGoal" type="number" min="1" max="100" value="${streak.ng}">
+   <div class="muted small" style="margin-top:4px;line-height:1.5">Dazu kommen jeden Tag alle Wiederholungen, die laut Intervall fällig sind. Faustregel: Nach zwei bis drei Wochen sind es täglich etwa siebenmal so viele Karten.</div>
    <label>Buchkarten</label><div class="muted small" style="line-height:1.5">${base.length} Karten ${EMBEDDED?"(fest eingebaut)":"geladen"}.</div>
    ${EMBEDDED?"":'<button class="secondary" id="sLoad" style="width:100%;margin-top:8px">Karten laden (Datei)</button>'}
    <label>Kartenwerkstatt</label><div class="muted small" style="line-height:1.5">Eigene Wörter mit KI-Sätzen erstellst du in der <a href="https://claude.ai/artifact/3pAhjix3ocXyFfxuupeEUY" target="_blank" rel="noopener" style="color:var(--blue)">Kartenwerkstatt auf claude.ai</a>.</div>
@@ -1089,7 +1118,7 @@ function settings(){
   $("sVoice").onchange=saveVoice;
   $("sVoiceTry").onclick=()=>{saveVoice();const m=$("sVoiceMsg");if(!$("sTts").value.trim()){m.className="msg bad";m.textContent="Bitte zuerst den Google-Schlüssel eintragen.";return}
     m.className="msg";m.textContent="Einen Moment …";ttsPlay(TTS_SAMPLE).then(()=>{m.textContent=""}).catch(e=>{m.className="msg bad";m.textContent="Das hat nicht geklappt: "+e.message})};
-  $("sSave").onclick=()=>{saveVoice();LS.set("as-key",$("sKey").value.trim());const v=parseInt($("sGoal").value,10);if(v>0){streak.goal=v;const t=streak.days[dkey(Date.now())];if(t&&!t.met&&t.n>=v)t.met=true;saveStreak()}closeSheet();renderHome()};
+  $("sSave").onclick=()=>{saveVoice();LS.set("as-key",$("sKey").value.trim());const v=parseInt($("sGoal").value,10);if(v>0){streak.ng=v;const t=streak.days[dkey(Date.now())];if(t&&!t.met&&dayDone())t.met=true;saveStreak()}closeSheet();renderHome()};
   if($("sLoad"))$("sLoad").onclick=()=>{fileMode="data";$("fileIn").click()};
   $("sImport").onclick=()=>{fileMode="backup";$("fileIn").click()};
   $("syncBtn").onclick=syncButton;renderSync();
@@ -1120,6 +1149,7 @@ $("newWord").onclick=()=>{const last=LS.get("as-lastcoll","");const ok=collectio
 $("learnAll").onclick=()=>{allCards().some(isDue)?startLearn(()=>true,"vHome"):startPractice(()=>true,"vHome")};
 let lastFilter=()=>true;
 $("donePractice").onclick=()=>startPractice(lastFilter,from);
+$("doneMore").onclick=()=>{extraNew=5;startLearn(lastFilter,from)};
 $("collBack").onclick=()=>{show("vHome");renderHome()};
 $("collRename").onclick=renameColl;
 $("collLearn").onclick=()=>{const col=getColl(curColl);const f=col.match;allCards().filter(f).some(isDue)?startLearn(f,"vColl"):(lastFilter=f,startPractice(f,"vColl"))};
@@ -1127,10 +1157,17 @@ $("collAdd").onclick=()=>{const col=getColl(curColl);const bk=(col.id.match(/^(r
 $("collReset").onclick=()=>{if(!confirm("Fortschritt nur für diese Sammlung zurücksetzen?"))return;allCards().filter(getColl(curColl).match).forEach(c=>delete prog[c.id]);saveProg();renderColl()};
 $("learnBack").onclick=()=>{stopSpeech();show(from);from==="vColl"?renderColl():renderHome()};
 $("check").onclick=reveal;$("hint").onclick=hint;
+function hint(){if(revealed||!cur)return;const a=String(answerOf(cur)[0]||"");hintLvl=Math.min(a.length,hintLvl+Math.max(1,Math.ceil(a.length/5)));
+  const m=$("msg");m.className="msg";m.textContent="Hinweis: "+a.slice(0,hintLvl)+(hintLvl<a.length?"…":"");$("gap").focus({preventScroll:true})}
 $("undoBtn").onclick=undo;
-$("card").addEventListener("click",e=>{const w=e.target.closest&&e.target.closest(".tw");if(!w||!revealed||busy)return;
+$("card").addEventListener("click",e=>{if(!revealed||busy)return;
+  if(e.target.closest&&e.target.closest("button,a,input,textarea"))return;
+  const now=Date.now();
+  if(now-lastTap<350){lastTap=0;clearTimeout(tapTimer);rate("yes");return}
+  lastTap=now;
+  const w=e.target.closest&&e.target.closest(".tw");if(!w)return;
   const box=w.closest(".sv,.answer");const sentence=(box?box.textContent:"").replace(/\s+/g," ").trim();
-  w.classList.add("tw-on");setTimeout(()=>w.classList.remove("tw-on"),400);wordCard(w.dataset.w,sentence)});
+  tapTimer=setTimeout(()=>{if(!revealed||busy)return;w.classList.add("tw-on");setTimeout(()=>w.classList.remove("tw-on"),400);wordCard(w.dataset.w,sentence)},360)});
 $("suggBtn").onclick=suggestSheet;
 $("textBtn").onclick=textSheet;
 $("collFill").onclick=()=>{const col=getColl(curColl);const n=allCards().filter(col.match).filter(c=>c.t==="v"&&!c.s).length;if(confirm(`Für ${n} Karten Beispielsätze erzeugen? Das nutzt dein API-Guthaben (grob ${Math.max(1,Math.round(n*0.05))} Cent).`))fillSentences(curColl)};
@@ -1161,7 +1198,7 @@ function syncReloadState(){
   base=EMBEDDED||LS.get("as-data",[]);
   user=Object.assign({cards:[],colls:[],edits:{},deleted:[],names:{}},LS.get("as-user",{}));
   prog=LS.get("as-prog",{});
-  streak=Object.assign({goal:30,days:{},best:0},LS.get("as-streak",{}));
+  streak=Object.assign({goal:30,ng:10,days:{},best:0},LS.get("as-streak",{}));
   const t=LS.get("as-theme","light");document.documentElement.dataset.theme=t;$("themeBtn").textContent=t==="dark"?"☀️":"🌙"}
 function syncRerender(){
   if(!$("vColl").classList.contains("hidden"))renderColl();
@@ -1255,7 +1292,7 @@ if(window.FB){
 // ---------- Tastatur am iPhone: nichts verdecken ----------
 (function(){const vv=window.visualViewport;if(!vv)return;const root=document.documentElement;
   function keepVisible(){
-    if($("vLearn").classList.contains("hidden"))return;const g=$("gap"),a=$("actFront");
+    if($("vLearn").classList.contains("hidden"))return;const g=$("gap"),a=$("check2");
     if(!g||document.activeElement!==g||!a||a.classList.contains("hidden"))return;
     const top=vv.offsetTop,bottom=vv.offsetTop+vv.height;
     let d=a.getBoundingClientRect().bottom-bottom+12;
