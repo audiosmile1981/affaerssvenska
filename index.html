@@ -113,6 +113,9 @@ textarea.solo{min-height:84px;text-align:left;resize:vertical;font-weight:600}
 .incard .primary{flex:1;max-width:260px}
 .hintbtn{background:none;border:0;color:var(--blue);font-weight:600;padding:10px 6px;font:inherit;font-weight:600;cursor:pointer}
 #card{touch-action:manipulation}
+#kbBar{position:fixed;left:0;right:0;top:0;z-index:60;display:none;align-items:center;justify-content:flex-end;gap:10px;
+  padding:8px max(16px,env(safe-area-inset-right,0px)) 8px max(16px,env(safe-area-inset-left,0px));background:var(--bg);border-top:1px solid var(--line);box-shadow:0 -4px 14px rgba(0,0,0,.12)}
+#kbBar .primary{flex:1;max-width:320px;margin:0}
 #card.rev{-webkit-user-select:none;user-select:none}
 .hintrow button{background:none;border:0;color:var(--blue);font-weight:600;padding:6px}
 .done{text-align:center;padding:40px 10px}
@@ -856,7 +859,7 @@ function reveal(){
     cd.classList.remove("shake");void cd.offsetWidth;cd.classList.add("shake");gp.classList.add("wrong");
     gp.addEventListener("input",()=>gp.classList.remove("wrong"),{once:true});
     $("msg").className="msg bad";$("msg").textContent="Noch nicht richtig – versuch es noch einmal.";sfx("no");gp.focus({preventScroll:true});return}
-  revealed=true;const c=cur,typed=$("gap").value,g=grade(c,typed),ans=answerOf(c);
+  revealed=true;{const kb=$("kbBar");if(kb)kb.style.display="none"}const c=cur,typed=$("gap").value,g=grade(c,typed),ans=answerOf(c);
   const msgs={ok:["ok",tries?"Richtig – im zweiten Versuch!":"Richtig!"],warn:["warn","Fast – achte auf å, ä und ö."],close:["warn","Fast – kleine Abweichung. Entscheide selbst."],bad:["bad","Nicht ganz – so heißt es:"],none:["","Lösung:"]};
   let h=cardHead(c);
   if(c.t==="w"){
@@ -1301,9 +1304,24 @@ if(window.FB){
   function fit(){const lh=root.clientHeight||window.innerHeight,kb=Math.max(0,lh-vv.height);
     root.style.setProperty("--vvh",vv.height+"px");root.style.setProperty("--vvtop",vv.offsetTop+"px");root.style.setProperty("--kb",(kb>100?kb:0)+"px");
     if(kb>100)setTimeout(keepVisible,60)}
-  vv.addEventListener("resize",fit);fit();
+  // Leiste mit „Hinweis“ und „Aufdecken“ direkt über der Tastatur
+  const bar=document.createElement("div");bar.id="kbBar";
+  bar.innerHTML='<button type="button" class="hintbtn" id="kbHint">Hinweis</button><button type="button" class="primary" id="kbCheck">Aufdecken</button>';
+  document.body.appendChild(bar);
+  bar.addEventListener("mousedown",e=>e.preventDefault());
+  bar.addEventListener("touchstart",e=>{if(e.target.closest("#kbHint"))e.preventDefault()},{passive:false});
+  $("kbHint").addEventListener("touchend",e=>{e.preventDefault();hint()});
+  $("kbHint").onclick=()=>hint();
+  $("kbCheck").onclick=()=>reveal();
+  function place(){const g=$("gap"),lh=root.clientHeight||window.innerHeight;
+    const on=!$("vLearn").classList.contains("hidden")&&g&&document.activeElement===g&&!revealed&&(lh-vv.height>100||window.innerHeight-vv.height>100);
+    if(!on){bar.style.display="none";return}
+    bar.style.display="flex";bar.style.top=Math.round(vv.offsetTop+vv.height-bar.offsetHeight)+"px"}
+  const placeSoon=()=>{place();setTimeout(place,120);setTimeout(place,400)};
+  vv.addEventListener("resize",()=>{fit();placeSoon()});vv.addEventListener("scroll",place);fit();
+  document.addEventListener("focusout",()=>setTimeout(place,60));
   document.addEventListener("focusin",e=>{const t=e.target;if(!t||!t.matches)return;
-    if(t.id==="gap")setTimeout(keepVisible,350);
+    if(t.id==="gap"){setTimeout(keepVisible,350);placeSoon()}
     else if(t.closest&&t.closest(".sheet"))setTimeout(()=>{try{t.scrollIntoView({block:"nearest",behavior:"smooth"})}catch(x){}},350)});
 })();
 function voiceLabel(n,g){const short=n.replace(/^sv-SE-/,"");const q=/Chirp3-HD/.test(n)?"★★★ ":/Chirp|Neural2|Wavenet/.test(n)?"★★ ":"★ ";
