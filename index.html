@@ -113,10 +113,21 @@ textarea.solo{min-height:84px;text-align:left;resize:vertical;font-weight:600}
 .incard .primary{flex:1;max-width:260px}
 .hintbtn{background:none;border:0;color:var(--blue);font-weight:600;padding:10px 6px;font:inherit;font-weight:600;cursor:pointer}
 #card{touch-action:manipulation}
-#kbBar{position:fixed;left:0;right:0;top:0;z-index:60;display:none;align-items:center;justify-content:flex-end;gap:10px;
-  padding:8px max(16px,env(safe-area-inset-right,0px)) 8px max(16px,env(safe-area-inset-left,0px));background:var(--bg);border-top:1px solid var(--line);box-shadow:0 -4px 14px rgba(0,0,0,.12)}
+#kbBar{display:none;align-items:center;justify-content:flex-end;gap:10px;padding:8px 0;flex:0 0 auto}
 #kbBar .primary{flex:1;max-width:320px;margin:0}
+/* Tastatur offen: Lernansicht passt genau in den sichtbaren Bereich über der Tastatur */
 body.kbopen .incard{display:none}
+body.kbopen #kbBar{display:flex}
+body.kbopen #vLearn{position:fixed;left:0;right:0;top:var(--vvtop,0px);height:var(--vvh,100%);z-index:40;background:var(--bg);display:flex;flex-direction:column;
+  padding:8px max(12px,env(safe-area-inset-right,0px)) 0 max(12px,env(safe-area-inset-left,0px));box-sizing:border-box}
+body.kbopen #vLearn>.row{margin-bottom:8px!important}
+body.kbopen #card{flex:1 1 auto;min-height:0;overflow-y:auto;padding:10px 14px;border-radius:18px}
+body.kbopen .cardtop{margin-bottom:2px}
+body.kbopen .de-word{font-size:1.2rem;padding-bottom:2px}
+body.kbopen .lemma{min-height:0;margin-top:2px}
+body.kbopen .sv{font-size:1.08rem;line-height:1.5;margin:8px 0 4px}
+body.kbopen .dex{font-size:.92rem;line-height:1.45}
+body.kbopen .msg{margin-top:4px}
 #card.rev{-webkit-user-select:none;user-select:none}
 .hintrow button{background:none;border:0;color:var(--blue);font-weight:600;padding:6px}
 .done{text-align:center;padding:40px 10px}
@@ -776,6 +787,20 @@ function renderStats(){
 }
 // ---------- Pflanze als Lernfortschritt ----------
 const PLANT_NAMES=["Samen","Keimling","Sprössling","Jungpflanze","Knospe","Blüte","Bäumchen","Baum – gelernt"];
+const fmtDay=t=>{const d=new Date(t);return String(d.getDate()).padStart(2,"0")+"."+String(d.getMonth()+1).padStart(2,"0")+"."};
+const daysFrom=t=>Math.round((t-today0())/DAY);
+const relDay=n=>n===0?"heute":n===1?"morgen":n===-1?"gestern":n>1?"in "+n+" Tagen":"vor "+(-n)+" Tagen";
+function reviewInfo(c){if(practice)return "";const s=st(c);let a=[];
+  if(s&&s.last)a.push("Zuletzt geübt: "+relDay(daysFrom(new Date(s.last).setHours(0,0,0,0))));
+  const L=s?(s.lvl||0):0;
+  if(failed.has(c.id))a.push("Kommt morgen wieder");
+  else if(L>=STEPS.length)a.push("Bei ✓ Gewusst: gelernt 🌳");
+  else a.push("Bei ✓ Gewusst: wieder "+relDay(STEPS[L]));
+  return `<div class="muted small" style="margin-top:8px">${a.join(" · ")}</div>`}
+function historyHTML(c){const s=st(c);if(!s||!s.h||!s.h.length)return `<div class="muted small">Noch kein Verlauf gespeichert (wird ab jetzt bei jeder Antwort mitgeschrieben).</div>`;
+  const L={y:"✓ Gewusst",r:"✓ im 2. Anlauf",n:"✗ Nochmal",x:"Nie wieder"};
+  return `<div class="muted small" style="line-height:1.7">${s.h.slice().reverse().map(e=>`${fmtDay(e[0])} ${new Date(e[0]).toTimeString().slice(0,5)} – ${L[e[1]]||e[1]} · Stufe ${e[2]} → ${e[3]}`).join("<br>")}</div>`+
+    (s.due&&!s.done?`<div class="muted small" style="margin-top:6px">Nächste Wiederholung: ${fmtDay(s.due)} (${relDay(daysFrom(s.due))})</div>`:"")}
 function stageOf(c){const s=st(c);if(!s)return 0;if(s.never)return -1;if(s.done)return 7;return Math.min(6,s.lvl||0)}
 function plantSVG(n,size){
   const G="var(--ok)",B="#8B5A2B",Y="#F2C230",soil=`<path d="M6 34 Q20 31 34 34" stroke="var(--muted)" stroke-width="2.2" fill="none" stroke-linecap="round"/>`;
@@ -860,7 +885,7 @@ function reveal(){
     cd.classList.remove("shake");void cd.offsetWidth;cd.classList.add("shake");gp.classList.add("wrong");
     gp.addEventListener("input",()=>gp.classList.remove("wrong"),{once:true});
     $("msg").className="msg bad";$("msg").textContent="Noch nicht richtig – versuch es noch einmal.";sfx("no");gp.focus({preventScroll:true});return}
-  revealed=true;{const kb=$("kbBar");if(kb)kb.style.display="none";document.body.classList.remove("kbopen")}const c=cur,typed=$("gap").value,g=grade(c,typed),ans=answerOf(c);
+  revealed=true;document.body.classList.remove("kbopen");const c=cur,typed=$("gap").value,g=grade(c,typed),ans=answerOf(c);
   const msgs={ok:["ok",tries?"Richtig – im zweiten Versuch!":"Richtig!"],warn:["warn","Fast – achte auf å, ä und ö."],close:["warn","Fast – kleine Abweichung. Entscheide selbst."],bad:["bad","Nicht ganz – so heißt es:"],none:["","Lösung:"]};
   let h=cardHead(c);
   if(c.t==="w"){
@@ -881,6 +906,7 @@ function reveal(){
   const hc=LS.get("as-twhint",0);if(hc<6&&(c.s||c.t==="w")){h+=`<div class="muted small" style="margin-top:8px">Tipp: Wort im schwedischen Satz antippen → eigene Karte</div>`;LS.set("as-twhint",hc+1)}
   const say=sayOf(c);
   h+=`<div class="tools"><button class="tool" id="say">🔊 ${c.t==="w"||!c.s?"Anhören":"Satz"}</button></div>`;
+  h+=reviewInfo(c);
   const dh=LS.get("as-dbhint",0);if(dh<5){h+=`<div class="muted small" style="margin-top:6px">Tipp: Doppeltippen auf die Karte = ✓ Gewusst</div>`;LS.set("as-dbhint",dh+1)}
   $("card").innerHTML=h;$("card").classList.add("rev");$("editCur").onclick=()=>editCard(c,true);$("say").onclick=()=>speak(say);
   $("actFront").classList.add("hidden");$("hintRow").classList.add("hidden");$("actBack").classList.remove("hidden");
@@ -893,10 +919,11 @@ function rate(kind){
   const dk=dkey(Date.now());
   undoStack.push({card:c,prev:prog[c.id]?JSON.parse(JSON.stringify(prog[c.id])):null,day:streak.days[dk]?JSON.parse(JSON.stringify(streak.days[dk])):null,best:streak.best,dk,wasFailed:failed.has(c.id),requeued:kind==="no"});
   if(undoStack.length>30)undoStack.shift();
-  if(!practice){const s=prog[c.id]?Object.assign({},prog[c.id]):{lvl:0,intro:dkey(Date.now())};
+  if(!practice){const s=prog[c.id]?Object.assign({},prog[c.id]):{lvl:0,intro:dkey(Date.now())};const lvl0=s.lvl||0;
     if(kind==="yes"){if(failed.has(c.id)){}else if(s.lvl>=STEPS.length)s.done=true;else{s.due=today0()+STEPS[s.lvl]*DAY;s.lvl++}}
     else if(kind==="no"){s.lvl=0;s.due=today0()+DAY;s.done=false}
     else{s.done=true;s.never=true}
+    s.last=Date.now();s.h=(s.h||[]).concat([[s.last,kind==="yes"?(failed.has(c.id)?"r":"y"):kind==="no"?"n":"x",lvl0,s.lvl||0]]).slice(-15);
     prog[c.id]=s;saveProg();}
   if(kind==="no")failed.add(c.id);
   const after=()=>{const x=queue.shift();if(kind==="no")queue.push(allCards().find(y=>y.id===x.id)||x);busy=false;next();updUndo()};
@@ -971,6 +998,7 @@ function editCard(c,fromLearn){
    </div>
    <div id="wOnly"><label>Weitere mögliche Antworten (eine pro Zeile)</label><textarea id="eAlt">${esc((c.alt||[]).join("\n"))}</textarea></div>
    <label>Notiz (optional)</label><input id="eNote" value="${esc(c.note)}">
+   ${prog[c.id]?`<label>Lernverlauf</label>${historyHTML(c)}`:""}
    <div class="btns"><button class="secondary" id="eCancel">Abbrechen</button><button class="primary" id="eSave">Speichern</button></div>
    ${isNew?"":`<button class="danger" id="eDel" style="width:100%;margin-top:14px">Karte löschen</button>`}`);
   let generated=!!c.ki;
@@ -1209,7 +1237,13 @@ function syncRerender(){
   else if(!$("vStats").classList.contains("hidden"))renderStats();
   else renderHome()}
 const syncUiBusy=()=>!$("vLearn").classList.contains("hidden")||$("sheetRoot").innerHTML!=="";
+function mergeProg(loc,rem){const out=Object.assign({},rem);let localNewer=false;
+  for(const id in loc){const a=loc[id],b=rem[id];if(!b||(a.last||0)>(b.last||0)){out[id]=a;if(!b||JSON.stringify(a)!==JSON.stringify(b))localNewer=true}}
+  return [out,localNewer]}
 function syncApply(k,d){
+  if(k==="as-prog"&&d.v){try{const [m,ln]=mergeProg(JSON.parse(localStorage.getItem("as-prog")||"{}"),JSON.parse(d.v));
+    syncApplying=true;try{localStorage.setItem(k,JSON.stringify(m))}catch(e){}finally{syncApplying=false}
+    syncMeta[k]=d.t;if(ln)setTimeout(()=>{LS.set("as-prog",JSON.parse(localStorage.getItem("as-prog")||"{}"))},0);return}catch(e){}}
   syncApplying=true;
   try{if(d.v===null||d.v===undefined)localStorage.removeItem(k);else localStorage.setItem(k,d.v)}catch(e){}finally{syncApplying=false}
   syncMeta[k]=d.t}
@@ -1296,7 +1330,7 @@ if(window.FB){
 // ---------- Tastatur am iPhone: nichts verdecken ----------
 (function(){const vv=window.visualViewport;if(!vv)return;const root=document.documentElement;
   function keepVisible(){
-    if($("vLearn").classList.contains("hidden"))return;const g=$("gap"),a=$("check2");
+    if($("vLearn").classList.contains("hidden")||document.body.classList.contains("kbopen"))return;const g=$("gap"),a=$("check2");
     if(!g||document.activeElement!==g||!a||a.classList.contains("hidden"))return;
     const top=vv.offsetTop,bottom=vv.offsetTop+vv.height;
     let d=a.getBoundingClientRect().bottom-bottom+12;
@@ -1308,7 +1342,7 @@ if(window.FB){
   // Leiste mit „Hinweis“ und „Aufdecken“ direkt über der Tastatur
   const bar=document.createElement("div");bar.id="kbBar";
   bar.innerHTML='<button type="button" class="hintbtn" id="kbHint">Hinweis</button><button type="button" class="primary" id="kbCheck">Aufdecken</button>';
-  document.body.appendChild(bar);
+  $("vLearn").insertBefore(bar,$("hintRow"));
   bar.addEventListener("mousedown",e=>e.preventDefault());
   bar.addEventListener("touchstart",e=>{if(e.target.closest("#kbHint"))e.preventDefault()},{passive:false});
   $("kbHint").addEventListener("touchend",e=>{e.preventDefault();hint()});
@@ -1316,11 +1350,9 @@ if(window.FB){
   $("kbCheck").onclick=()=>reveal();
   function place(){const g=$("gap"),lh=root.clientHeight||window.innerHeight;
     const on=!$("vLearn").classList.contains("hidden")&&g&&document.activeElement===g&&!revealed&&(lh-vv.height>100||window.innerHeight-vv.height>100);
-    document.body.classList.toggle("kbopen",!!on);
-    if(!on){bar.style.display="none";return}
-    bar.style.display="flex";bar.style.top=Math.round(vv.offsetTop+vv.height-bar.offsetHeight)+"px"}
+    document.body.classList.toggle("kbopen",!!on)}
   const placeSoon=()=>{place();setTimeout(place,120);setTimeout(place,400)};
-  vv.addEventListener("resize",()=>{fit();placeSoon()});vv.addEventListener("scroll",place);fit();
+  vv.addEventListener("resize",()=>{fit();placeSoon()});vv.addEventListener("scroll",()=>{fit();place()});fit();
   document.addEventListener("focusout",()=>setTimeout(place,60));
   document.addEventListener("focusin",e=>{const t=e.target;if(!t||!t.matches)return;
     if(t.id==="gap"){setTimeout(keepVisible,350);placeSoon()}
