@@ -199,7 +199,7 @@ table.st{width:100%;border-collapse:collapse;font-size:.9rem}table.st td,table.s
   <button class="primary" id="learnAll">Alle fälligen Karten lernen</button>
   <div class="row" style="margin-top:10px"><button class="secondary" id="newWord" style="flex:1;padding:14px 8px">＋ Neues Wort</button><button class="secondary" id="suggBtn" style="flex:1;padding:14px 8px">💡 Wortvorschläge</button></div>
   <button class="secondary" id="textBtn" style="width:100%;margin-top:10px;padding:14px">📄 Wörter aus Text (Stellenanzeige, Artikel …)</button>
-  <div id="noData" class="empty hidden" style="margin-top:16px">Noch keine Buchkarten geladen.<br>Tippe auf ⚙︎ und dann auf „Karten laden“ – oder melde dich dort unter „Synchronisierung“ an.</div>
+  <div id="noData" class="empty hidden" style="margin-top:16px">Noch keine Karten geladen.<br>Tippe auf ⚙︎ und dann auf „Karten laden“ – oder melde dich dort unter „Synchronisierung“ an.</div>
   <div class="section-title"><h2>Sammlungen</h2><button class="secondary" id="newColl">+ Sammlung</button></div>
   <div class="grid" id="grid"></div>
   <div class="muted small" id="syncLine" style="text-align:center;margin-top:18px"></div>
@@ -237,9 +237,6 @@ table.st{width:100%;border-collapse:collapse;font-size:.9rem}table.st td,table.s
 
 <script>
 const EMBEDDED = /*__DATA__*/null;
-const CHAPTERS = {1:"Kap. 1 – Personalen. Kontoret.",2:"Kap. 2 – Att vara anställd. Besök på banken.",3:"Kap. 3 – Att samtala i telefon",4:"Kap. 4 – Samtal på arbetet",5:"Kap. 5 – Besök på en mässa",6:"Kap. 6 – Besök hos en tillverkare",7:"Kap. 7 – Presentation av ett företags verksamhet",8:"Kap. 8 – Eira sammanfattar sina intryck"};
-const RV_CHAPTERS = {1:"Rivstart 1 – Arbetsmarknad och arbetstagare",2:"Rivstart 2 – Arbetsplatser",3:"Rivstart 3 – Arbetsplatskultur",4:"Rivstart 4 – Kundkontakt",5:"Rivstart 5 – Arbetsmiljö",6:"Rivstart 6 – Socialt på jobbet",7:"Rivstart 7 – Möten",8:"Rivstart 8 – Projekt och grupper"};
-const FX_CHAPTERS = {1:"Lön & förmåner",2:"Anställning & arbetsrätt",3:"Skatt & myndigheter",4:"Ekonomi & redovisning",5:"Bank, finans & betalning",6:"Företagsformer & juridik",7:"Handel & marknad"};
 const STEPS=[1,2,4,7,10,14], DAY=86400000;
 
 // ---------- Speicher ----------
@@ -250,6 +247,10 @@ let prog = LS.get("as-prog",{});
 let streak = Object.assign({goal:30,ng:10,days:{},best:0}, LS.get("as-streak",{}));
 const saveUser=()=>LS.set("as-user",user), saveProg=()=>LS.set("as-prog",prog), saveStreak=()=>LS.set("as-streak",streak);
 
+(function(){if(LS.get("as-mig-src",0))return;let ch=0;
+  Object.values(user.edits||{}).forEach(e=>{["s","d","note","p","u","k","b","alt"].forEach(k=>{if(k in e){delete e[k];ch=1}})});
+  (user.cards||[]).forEach(c=>{["p","u","k","b"].forEach(k=>{if(k in c){delete c[k];ch=1}})});
+  if(ch)saveUser();LS.set("as-mig-src",1)})();
 function allCards(){
   const del=new Set(user.deleted);
   const b=base.filter(c=>!del.has(c.id)).map(c=>user.edits[c.id]?Object.assign({},c,user.edits[c.id]):c);
@@ -257,12 +258,7 @@ function allCards(){
 }
 function collections(){
   const cs=allCards(), out=[];
-  const ks=[...new Set(cs.filter(c=>c.k!=null&&!c.b&&!c.coll).map(c=>c.k))].sort((a,b)=>a-b);
-  ks.forEach(k=>out.push({id:"k"+k,book:"Affärssvenska",name:user.names["k"+k]||CHAPTERS[k]||("Kap. "+k),match:c=>c.k===k&&!c.b&&!c.coll}));
-  const rs=[...new Set(cs.filter(c=>c.b==="rv"&&!c.coll).map(c=>c.k))].sort((a,b)=>a-b);
-  rs.forEach(k=>out.push({id:"rv"+k,book:"Rivstart Yrkesliv",name:user.names["rv"+k]||RV_CHAPTERS[k]||("Rivstart "+k),match:c=>c.b==="rv"&&c.k===k&&!c.coll}));
-  const fs=[...new Set(cs.filter(c=>c.b==="fx"&&!c.coll).map(c=>c.k))].sort((a,b)=>a-b);
-  fs.forEach(k=>out.push({id:"fx"+k,book:"Fortnox-Begriffe",name:user.names["fx"+k]||FX_CHAPTERS[k]||("Fortnox "+k),match:c=>c.b==="fx"&&c.k===k&&!c.coll}));
+  if(cs.some(c=>!c.coll))out.push({id:"all",book:"",name:user.names.all||"Alle Karten",match:c=>!c.coll});
   user.colls.forEach(col=>out.push({id:col.id,book:"Eigene Sammlungen",name:col.name,own:true,match:c=>c.coll===col.id}));
   return out;
 }
@@ -777,10 +773,8 @@ function renderStats(){
   h+=`<div class="statbox" style="margin-top:10px"><span>Richtige Karten der letzten 14 Tage (grün = Tagesziel erreicht)</span>
    <div class="bars">${arr.map(a=>`<div class="${a.met?"met":""}" style="height:${a.n/mx*100}%" title="${a.n}"></div>`).join("")}</div>
    <div class="barlbl">${arr.map(a=>`<span>${a.d.getDate()}.</span>`).join("")}</div></div>`;
-  // Nach Buch
-  const groups=[["Affärssvenska",c=>!c.b&&!c.coll],["Rivstart Yrkesliv",c=>c.b==="rv"&&!c.coll],["Eigene Sammlungen",c=>!!c.coll]];
+  const groups=[["Alle Karten",c=>!c.coll],["Eigene Sammlungen",c=>!!c.coll]];
   h+=`<div class="statbox" style="margin-top:10px"><table class="st"><tr><th></th><th>Gelernt</th><th>Lernen</th><th>Neu</th></tr>`;
-  groups.splice(2,0,["Fortnox-Begriffe",c=>c.b==="fx"&&!c.coll]);
   groups.forEach(([nm,f])=>{const g=cs.filter(f);if(!g.length)return;const s=statsOf(g);h+=`<tr><td>${nm}</td><td>${s.d}</td><td>${s.l}</td><td>${s.n}</td></tr>`});
   h+=`</table></div><div class="muted small" style="margin:12px 2px">Statistik seit ${since} · Streak ${curStreak()} · Rekord ${Math.max(streak.best,curStreak())}</div><button class="secondary" id="exBtn" style="width:100%;margin-bottom:20px">⬇︎ Wörter exportieren (Excel)</button>`;
   $("statBody").innerHTML=h;$("exBtn").onclick=exportSheet;
@@ -834,7 +828,7 @@ Bestimme die Grundform des Wortes (bei Substantiven mit en/ett davor; gehört da
 Übernimm den Satz unverändert als Beispielsatz und markiere darin das Lernwort in der Form, in der es dort steht, genau einmal mit geschweiften Klammern.
 Übersetze den Satz in natürliches Deutsch und setze die Entsprechung des Lernworts samt Artikel in **doppelte Sternchen**.
 Antworte sofort, ohne lange nachzudenken. Antworte NUR mit JSON, ohne Erklärung und ohne Codeblock:
-{"sv":"ett företag","de":"Unternehmen","typ":"Subst.","info":"-","s":"Eira ringer till det {företag} där hon ska arbeta.","d":"Eira ruft bei **dem Unternehmen** an, in dem sie arbeiten wird."}
+{"sv":"ett företag","de":"Unternehmen","typ":"Subst.","info":"-","s":"Hon har drivit sitt eget {företag} i tio år.","d":"Sie führt ihr eigenes **Unternehmen** seit zehn Jahren."}
 "typ" ist eines von: Subst., Verb, Partikelverb, Adj., Adv., Ausdruck, Verbausdruck.`;
   return askJSON(key,prompt);
 }
@@ -852,7 +846,7 @@ function startPractice(filter,back){
   for(let i=cs.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[cs[i],cs[j]]=[cs[j],cs[i]]}
   practice=true;failed=new Set();undoStack=[];setTimeout(updUndo);queue=cs;from=back;show("vLearn");next();
 }
-function cardHead(c){return `<div class="cardtop"><span>${esc(c.coll?(getColl(c.coll)||{}).name||"":(c.b==="rv"?"Rivstart "+c.k:c.b==="fx"?"Fortnox · "+(FX_CHAPTERS[c.k]||""):(CHAPTERS[c.k]||"").split(" – ")[0]))}</span><span class="row" style="gap:6px">${practice?"":plantBadge(c)}<button id="editCur" aria-label="Karte bearbeiten">✎</button></span></div>`}
+function cardHead(c){return `<div class="cardtop"><span>${esc(c.coll?(getColl(c.coll)||{}).name||"":"Alle Karten")}</span><span class="row" style="gap:6px">${practice?"":plantBadge(c)}<button id="editCur" aria-label="Karte bearbeiten">✎</button></span></div>`}
 function next(){
   $("left").textContent=goalText();tries=0;
   if(!queue.length){["card","actFront","actBack","hintRow"].forEach(i=>$(i).classList.add("hidden"));$("done").classList.remove("hidden");
@@ -900,9 +894,8 @@ function reveal(){
     if(typed.trim()&&g!=="ok")h+=yoursHTML(typed,ans);
   }
   h+=`<div class="msg ${msgs[g][0]}">${msgs[g][1]}</div>`;
-  const src=c.u?"":c.p?((c.b==="rv"?"Rivstart Yrkesliv, S. ":"Affärssvenska Bok 1, S. ")+c.p+(c.note?" · "+c.note:"")):((c.ki?"KI-Satz, ungeprüft":"")+(c.ki&&c.note?" · ":"")+(c.note||""));
+  const src=(c.ki?"KI-Satz, ungeprüft":"")+(c.ki&&c.note?" · ":"")+(c.note||"");
   if(src)h+=`<div class="src">${esc(src)}</div>`;
-  if(c.u)h+=`<div class="src"><a href="${esc(c.u)}" target="_blank" rel="noopener" style="color:var(--blue);font-weight:600">Erklärung bei Fortnox ↗</a>${c.ki?" · KI-Satz, ungeprüft":""}</div>`;
   const hc=LS.get("as-twhint",0);if(hc<6&&(c.s||c.t==="w")){h+=`<div class="muted small" style="margin-top:8px">Tipp: Wort im schwedischen Satz antippen → eigene Karte</div>`;LS.set("as-twhint",hc+1)}
   const say=sayOf(c);
   h+=`<div class="tools"><button class="tool" id="say">🔊 ${c.t==="w"||!c.s?"Anhören":"Satz"}</button></div>`;
@@ -1008,7 +1001,7 @@ function editCard(c,fromLearn){
     const key=LS.get("as-key","");
     if(!key){$("genMsg").textContent="Bitte zuerst unter ⚙︎ deinen API-Schlüssel eintragen.";return}
     const b=$("eGen");b.disabled=true;b.textContent="Erzeuge Satz …";$("genMsg").textContent="";
-    try{const col=c.coll?getColl(c.coll):(c.k?getColl("k"+c.k):null);
+    try{const col=getColl(c.coll||"all");
       const o=await genSentence(key,word,$("eDe").value.trim(),col?col.name:"");
       $("eSv").value=o.sv||word;if(!$("eDe").value.trim())$("eDe").value=o.de||"";
       $("eInfo").value=o.info||"";if(o.typ)$("eTyp").value=o.typ;
@@ -1050,8 +1043,8 @@ function editCard(c,fromLearn){
     if(isNew&&c.pick){let cid=$("eColl").value;
       if(cid==="__new__"){cid="c"+Date.now().toString(36);user.colls.push({id:cid,name:"Meine Wörter"})}
       LS.set("as-lastcoll",cid);
-      if(/^(k|rv|fx)\d+$/.test(cid)&&!user.colls.some(x=>x.id===cid)){c.k=+cid.replace(/^(rv|fx|k)/,"");c.b=(cid.match(/^(rv|fx)/)||[])[1];c.coll=undefined}else{c.coll=cid;c.k=undefined;c.b=undefined}}
-    if(isNew){n.id="u"+Date.now().toString(36);n.coll=c.coll;n.k=c.k;if(c.b)n.b=c.b;user.cards.push(n)}
+      if(cid==="all"||(/^(k|rv|fx)\d+$/.test(cid)&&!user.colls.some(x=>x.id===cid))){c.k=undefined;c.b=undefined;c.coll=undefined}else{c.coll=cid;c.k=undefined;c.b=undefined}}
+    if(isNew){n.id="u"+Date.now().toString(36);n.coll=c.coll;user.cards.push(n)}
     else if(isUser){Object.assign(user.cards.find(x=>x.id===c.id),n)}
     else{if(user.edits[c.id]&&user.edits[c.id].coll)n.coll=user.edits[c.id].coll;user.edits[c.id]=n}
     saveUser();closeSheet();if(c.pick){renderHome();toast(c.autoCtx?"Karte gespeichert – du lernst sie später":"Karte gespeichert")}else afterEdit(fromLearn,c.id);
@@ -1091,8 +1084,8 @@ function renameColl(){
   sheet(`<h2>Sammlung bearbeiten</h2><label>Name</label><input id="cName" value="${esc(col.name)}">
    <div class="btns"><button class="secondary" id="cCancel">Abbrechen</button><button class="primary" id="cSave">Speichern</button></div>
    <div class="stepttl">Zusammenführen</div>
-   <div class="muted small" style="line-height:1.5">Verschiebt alle ${cards.length} Karten dieser Sammlung in eine andere eigene Sammlung. Dein Lernfortschritt bleibt dabei erhalten.${col.own?" Diese Sammlung wird danach gelöscht.":" Die Kachel dieses Kapitels verschwindet dann von der Startseite."}</div>
-   <label>Ziel</label><select id="mTarget">${targets.map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join("")}<option value="__new__">Neue Sammlung …</option>${col.own&&hasBase?`<option value="__orig__">Buchkarten zurück in ihre Kapitel</option>`:""}</select>
+   <div class="muted small" style="line-height:1.5">Verschiebt alle ${cards.length} Karten dieser Sammlung in eine andere eigene Sammlung. Dein Lernfortschritt bleibt dabei erhalten.${col.own?" Diese Sammlung wird danach gelöscht.":" Die Kachel verschwindet dann von der Startseite, wenn sie leer ist."}</div>
+   <label>Ziel</label><select id="mTarget">${targets.map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join("")}<option value="__new__">Neue Sammlung …</option>${col.own&&hasBase?`<option value="__orig__">Zurück zu „Alle Karten“</option>`:""}</select>
    <input id="mNew" placeholder="Name der neuen Sammlung" style="margin-top:8px" class="${targets.length?"hidden":""}">
    <button class="secondary" id="mGo" style="width:100%;margin-top:10px">Karten verschieben</button>
    ${col.own?'<button class="danger" id="cDel" style="width:100%;margin-top:18px">Sammlung mit allen Karten löschen</button>':""}`);
@@ -1103,7 +1096,7 @@ function renameColl(){
   $("mGo").onclick=()=>{
     let tid=$("mTarget").value,tname;
     if(tid==="__new__"){tname=$("mNew").value.trim();if(!tname){alert("Bitte einen Namen für die neue Sammlung eintragen.");return}}
-    else if(tid==="__orig__")tname="ihre ursprünglichen Kapitel";else tname=user.colls.find(x=>x.id===tid).name;
+    else if(tid==="__orig__")tname="Alle Karten";else tname=user.colls.find(x=>x.id===tid).name;
     if(!confirm(`${cards.length} Karten nach „${tname}“ verschieben?`))return;
     if(tid==="__new__"){tid="c"+Date.now().toString(36);user.colls.push({id:tid,name:tname})}
     let moved=0;
@@ -1115,7 +1108,7 @@ function renameColl(){
     if(tid==="__orig__"){show("vHome");renderHome()}else openColl(tid);
     toast(moved+" Karten verschoben");
   };
-  if(col.own)$("cDel").onclick=()=>{if(!confirm("Sammlung und alle ihre eigenen Karten löschen? Verschobene Buchkarten kehren in ihre Kapitel zurück."))return;
+  if(col.own)$("cDel").onclick=()=>{if(!confirm("Sammlung und alle ihre eigenen Karten löschen? Verschobene Karten kehren zu „Alle Karten“ zurück."))return;
     user.cards=user.cards.filter(c=>c.coll!==col.id);
     Object.keys(user.edits).forEach(id=>{if(user.edits[id].coll===col.id)delete user.edits[id].coll});
     user.colls=user.colls.filter(x=>x.id!==col.id);saveUser();closeSheet();show("vHome");renderHome()};
@@ -1124,7 +1117,7 @@ function settings(){
   sheet(`<h2>Einstellungen</h2>
    <label>Tagesziel: neue Wörter pro Tag</label><input id="sGoal" type="number" min="1" max="100" value="${streak.ng}">
    <div class="muted small" style="margin-top:4px;line-height:1.5">Dazu kommen jeden Tag alle Wiederholungen, die laut Intervall fällig sind. Faustregel: Nach zwei bis drei Wochen sind es täglich etwa siebenmal so viele Karten.</div>
-   <label>Buchkarten</label><div class="muted small" style="line-height:1.5">${base.length} Karten ${EMBEDDED?"(fest eingebaut)":"geladen"}.</div>
+   <label>Karten</label><div class="muted small" style="line-height:1.5">${base.length} Karten ${EMBEDDED?"(fest eingebaut)":"geladen"}.</div>
    ${EMBEDDED?"":'<button class="secondary" id="sLoad" style="width:100%;margin-top:8px">Karten laden (Datei)</button>'}
    <label>Kartenwerkstatt</label><div class="muted small" style="line-height:1.5">Eigene Wörter mit KI-Sätzen erstellst du in der <a href="https://claude.ai/artifact/3pAhjix3ocXyFfxuupeEUY" target="_blank" rel="noopener" style="color:var(--blue)">Kartenwerkstatt auf claude.ai</a>.</div>
    <button class="secondary" id="sWerk" style="width:100%;margin-top:8px">Werkstatt-Karten importieren</button>
