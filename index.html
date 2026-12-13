@@ -857,11 +857,12 @@ Antworte sofort, ohne lange nachzudenken. Antworte NUR mit JSON, ohne Erklärung
 }
 // ---------- Lernen ----------
 let queue=[],cur=null,revealed=false,hintLvl=0,from="vHome",practice=false,tries=0,failed=new Set(),extraNew=0,lastTap=0,tapTimer=null;
-function startLearn(filter,back){if(user.onlyOwn&&back==="vHome"){const f0=filter;filter=c=>f0(c)&&(!!c.coll||String(c.id).startsWith("u"))}lastFilter=filter;undoStack=[];setTimeout(updUndo);
+function isOwn(c){return !!c.coll||(user.cards||[]).some(x=>x.id===c.id)}
+function startLearn(filter,back){if(user.onlyOwn&&back==="vHome"){const f0=filter;filter=c=>f0(c)&&isOwn(c)}lastFilter=filter;undoStack=[];setTimeout(updUndo);
   const cs=allCards().filter(filter);
   practice=false;failed=new Set();
   const rv=cs.filter(isRev).sort((a,b)=>(st(b).lvl||0)-(st(a).lvl||0));
-  const own=c=>!!c.coll||String(c.id).startsWith("u");const nw=cs.filter(isNew);const nwo=[...nw.filter(own),...nw.filter(c=>!own(c))];
+  const own=isOwn;const nw=cs.filter(isNew);const nwo=[...nw.filter(own),...nw.filter(c=>!own(c))];
   queue=[...nwo.slice(0,extraNew||newLeft()),...rv.filter(own),...rv.filter(c=>!own(c))];extraNew=0;
   from=back;show("vLearn");next();
 }
