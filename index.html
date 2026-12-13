@@ -1160,7 +1160,7 @@ function renameColl(){
     user.colls=user.colls.filter(x=>x.id!==col.id);saveUser();closeSheet();show("vHome");renderHome()};
 }
 // ---------- Tägliche Erinnerung (Push) ----------
-const VAPID_KEY="__VAPID_KEY__";
+const VAPID_KEY="BBajZJlHfNfWUsre6iBXpUDg2DaR6wFYvl4nS1h0gYd8F4YDs0zsG722x3WjRqHD0-TME3NNlp33wNoalTVZPOI";
 const curTz=()=>userTz()||Intl.DateTimeFormat().resolvedOptions().timeZone;
 function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement("script");s.src=src;s.onload=res;s.onerror=()=>rej(new Error("Keine Verbindung"));document.head.appendChild(s)})}
 async function pushToken(){
