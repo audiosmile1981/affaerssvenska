@@ -33,6 +33,9 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 #vLearn{padding-bottom:var(--kb,0px)}
 .hidden{display:none!important}
 .row{display:flex;align-items:center;gap:10px}
+.sheet-head{position:sticky;top:-18px;z-index:2;background:var(--surface);display:flex;align-items:center;justify-content:space-between;margin:-18px -18px 0;padding:18px 18px 6px}.sheet-head h2{margin:0}.xbtn{width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-size:1.1rem;line-height:1;flex:none}
+.rem{display:flex;align-items:center;gap:12px}.remtime{flex:none;width:116px;display:flex;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:14px;background:var(--surface);height:60px;transition:background .2s}.rem .remtime input#sRemT{margin:0;box-shadow:none;border:0;border-radius:0;-webkit-appearance:none;appearance:none;background:transparent;color:inherit;font:inherit;font-weight:400;font-size:1.25rem;padding:0;width:100%;text-align:center;min-width:0}#sRemT::-webkit-calendar-picker-indicator{display:none}#sRemT::-webkit-date-and-time-value{text-align:center}.rem.on .remtime{background:#CFF5D9;border-color:#8FE0A8;color:#14233A}.rem.on .remtime input#sRemT{font-weight:800}
+.sw{position:relative;flex:1;height:60px;border-radius:30px;border:1px solid var(--line);background:var(--surface);padding:0;touch-action:pan-y;transition:background .25s}.sw::after{content:"";position:absolute;top:5px;left:5px;width:48px;height:48px;border-radius:50%;background:var(--blue);box-shadow:0 2px 6px rgba(0,0,0,.3);transition:left .25s}.rem.on .sw{background:#8FE0A8;border-color:#8FE0A8}.rem.on .sw::after{left:calc(100% - 53px);background:#FFFFFF}
 .icon-btn{width:42px;height:42px;border-radius:50%;border:1px solid var(--line);background:var(--surface);font-size:1.15rem;flex:none}
 h1{font-size:1.8rem;font-weight:800;letter-spacing:-.02em;margin:6px 0}
 h2{font-size:1.2rem;font-weight:700;margin:0}
@@ -188,7 +191,7 @@ table.st{width:100%;border-collapse:collapse;font-size:.9rem}table.st td,table.s
     <div class="row">
       <button class="icon-btn" id="statBtn" aria-label="Statistik">📊</button>
       <button class="icon-btn" id="themeBtn" aria-label="Daylight/Moonlight umschalten">🌙</button>
-      <button class="icon-btn" id="setBtn" aria-label="Einstellungen">⚙︎</button>
+      <button class="icon-btn" id="setBtn" aria-label="Einstellungen">⚙️</button>
     </div>
   </div>
   <div class="streak">
@@ -287,6 +290,7 @@ function countdown(){const t=streak.days[dkey(Date.now())]||{};if(t.met)return {
 const newToday=()=>{const k=dkey(Date.now());let n=0;for(const id in prog)if(prog[id].intro===k)n++;return n};
 const isNew=c=>!st(c);
 const isRev=c=>{const s=st(c);return !!s&&!s.done&&s.due<=today0()};
+function tomorrowCount(){const t1=today0()+86400000,cs=allCards().filter(c=>!user.onlyOwn||isOwn(c));let nw=0,rv=0;cs.forEach(c=>{const s=st(c);if(!s)nw++;else if(!s.done&&s.due<=t1)rv++});return Math.min(nw,streak.ng)+rv}
 const newLeft=()=>Math.max(0,streak.ng-newToday());
 function dayDone(){return (newLeft()===0||!allCards().some(isNew))&&!allCards().some(isRev)}
 function countToday(inc){
@@ -894,6 +898,7 @@ function next(){
   $("left").textContent=goalText();tries=0;
   if(!queue.length){["card","actFront","actBack","hintRow"].forEach(i=>$(i).classList.add("hidden"));$("done").classList.remove("hidden");
     $("doneTxt").textContent=practice?"Du hast alle Karten dieser Auswahl einmal frei geübt.":(dayDone()?"Tagesziel erreicht: Deine neuen Wörter und alle Wiederholungen für heute sind erledigt.":"Für diese Auswahl ist heute nichts mehr dran.");
+    if(!practice&&dayDone()){const n=tomorrowCount(),b=document.createElement("b");b.style.display="block";b.style.marginTop="8px";b.textContent="Morgen: "+n+(n===1?" Karte":" Karten");$("doneTxt").appendChild(b)}
     $("doneMore").classList.toggle("hidden",practice||!allCards().filter(lastFilter).some(isNew));return}
   cur=queue[0];revealed=false;hintLvl=0;
   ["card","actFront","hintRow"].forEach(i=>$(i).classList.remove("hidden"));$("actBack").classList.add("hidden");$("done").classList.add("hidden");
@@ -1175,21 +1180,25 @@ async function pushToken(){
 async function reminderWrite(on){if(!syncUser||!syncDb)throw new Error("Bitte zuerst bei der Synchronisierung anmelden");
   const b=FB.writeBatch(syncDb);b.set(FB.doc(syncDb,"users",syncUser.uid,"as","as-push"),{on,token:LS.get("as-remtok",""),time:LS.get("as-remtime","19:00"),tz:curTz(),name:user.name||"",t:Date.now()},{merge:true});
   await b.commit();LS.set("as-remtz",curTz())}
-async function reminderToggle(){const m=$("sRemMsg"),b=$("sRem");m.className="msg";
-  try{if(LS.get("as-remon",false)){await reminderWrite(false);LS.set("as-remon",false);b.textContent="Ein";m.textContent="";return}
-    const tm=$("sRemT").value||"19:00";$("sRemT").value=tm;LS.set("as-remtime",tm);m.textContent="…";
-    LS.set("as-remtok",await pushToken());await reminderWrite(true);LS.set("as-remon",true);b.textContent="Aus";m.className="msg ok";m.textContent="✓ "+tm}
+let remBusy=false;
+async function reminderToggle(){if(remBusy)return;remBusy=true;try{await reminderToggle0()}finally{remBusy=false}}
+async function reminderToggle0(){const m=$("sRemMsg"),b=$("sRem");m.className="msg";
+  try{if(LS.get("as-remon",false)){await reminderWrite(false);LS.set("as-remon",false);remUI(false);m.textContent="";return}
+    const tm=$("sRemT").value||"19:00";$("sRemT").value=tm;LS.set("as-remtime",tm);m.textContent="";
+    LS.set("as-remtok",await pushToken());await reminderWrite(true);LS.set("as-remon",true);remUI(true);m.textContent=""}
   catch(e){m.className="msg bad";m.textContent=e.message||"Das hat nicht geklappt"}}
 function reminderSave(){if($("sRemT")&&$("sRemT").value)LS.set("as-remtime",$("sRemT").value);reminderWrite(true).catch(()=>{})}
+function remUI(on){const x=$("sRemBox"),s=$("sRem");if(x)x.classList.toggle("on",!!on);if(s)s.setAttribute("aria-checked",!!on)}
+function remRestore(d){if(!d||typeof d.on!=="boolean")return;LS.set("as-remon",d.on);if(d.time)LS.set("as-remtime",d.time);if(d.token&&!LS.get("as-remtok",""))LS.set("as-remtok",d.token);const i=$("sRemT"),b=$("sRem"),m=$("sRemMsg");if(i&&d.time&&document.activeElement!==i)i.value=d.time;remUI(d.on)}
 function remTzCheck(){if(LS.get("as-remon",false)&&syncUser&&LS.get("as-remtz","")!==curTz())reminderWrite(true).catch(()=>{})}
 function settings(){
-  sheet(`<h2>Einstellungen</h2>
+  sheet(`<div class="sheet-head"><h2>Einstellungen</h2><button class="xbtn" id="sClose" aria-label="Schließen">✕</button></div>
    <label>Dein Name</label><input id="sName" type="text" autocomplete="given-name" value="${esc(user.name||"")}" placeholder="Vorname">
    <label>Neue Wörter pro Tag</label><input id="sGoal" type="number" min="1" max="100" value="${streak.ng}">
    <label>Niveau der KI-Sätze</label><select id="sLevel">${LEVELS.map(l=>`<option${l===lvl()?" selected":""}>${l}</option>`).join("")}</select>
    <label>Abfrage</label><select id="sDir"><option value="de-sv"${(user.dir||"de-sv")==="de-sv"?" selected":""}>Deutsch → Schwedisch</option><option value="sv-de"${user.dir==="sv-de"?" selected":""}>Schwedisch → Deutsch</option><option value="mix"${user.dir==="mix"?" selected":""}>Gemischt</option></select>
    <label class="item" style="cursor:pointer;margin:10px 0 0;border:1px solid var(--line);border-radius:12px;color:var(--ink);font-weight:400"><input type="checkbox" id="sOwn" style="width:auto" ${user.onlyOwn?"checked":""}> Nur eigene Sammlungen lernen</label>
-   <label>Tägliche Erinnerung</label><div class="row"><input id="sRemT" type="time" value="${esc(LS.get("as-remtime",""))}" style="flex:1"><button class="secondary" id="sRem" style="flex:1">${LS.get("as-remon",false)?"Aus":"Ein"}</button></div><div class="msg" id="sRemMsg"></div>
+   <label>Tägliche Erinnerung</label><div class="rem${LS.get("as-remon",false)?" on":""}" id="sRemBox"><div class="remtime"><input id="sRemT" type="time" value="${esc(LS.get("as-remtime","19:00"))}"></div><button class="sw" id="sRem" role="switch" aria-checked="${LS.get("as-remon",false)}" aria-label="Tägliche Erinnerung"></button></div><div class="msg" id="sRemMsg"></div>
    <label>Karten</label>
    ${EMBEDDED?"":'<button class="secondary" id="sLoad" style="width:100%">Karten laden (Datei)</button>'}
    <a class="secondary btnlink" href="https://claude.ai/artifact/3pAhjix3ocXyFfxuupeEUY" target="_blank" rel="noopener" style="display:block;text-align:center;width:100%;margin-top:8px;text-decoration:none">Kartenwerkstatt öffnen ↗</a>
@@ -1220,7 +1229,15 @@ function settings(){
     prog={__reset:{last:Date.now()}};saveProg();
     streak=Object.assign(streak,{days:{},best:0});saveStreak();
     closeSheet();show("vHome");renderHome();toast("Alles auf null gesetzt")};
-  $("sRem").onclick=()=>reminderToggle();
+  {const sw=$("sRem");let x0=null,moved=false;
+    sw.addEventListener("pointerdown",e=>{x0=e.clientX;moved=false});
+    sw.addEventListener("pointermove",e=>{if(x0!==null&&Math.abs(e.clientX-x0)>12)moved=true});
+    sw.addEventListener("pointerup",e=>{if(x0===null)return;const dx=e.clientX-x0;x0=null;const on=LS.get("as-remon",false);
+      if(moved){if((dx>0)!==on)reminderToggle()}else reminderToggle()});
+    sw.addEventListener("pointercancel",()=>{x0=null});
+    sw.onclick=e=>{if(e.detail===0)reminderToggle()};}
+  $("sRemT").onchange=()=>{if(LS.get("as-remon",false)&&$("sRemT").value)reminderSave()};
+  $("sClose").onclick=()=>$("sSave").onclick();
   $("sSave").onclick=()=>{saveVoice();LS.set("as-key",$("sKey").value.trim());
     const nm=$("sName").value.trim(),lv=$("sLevel").value,dr=$("sDir").value,ow=$("sOwn").checked;
     if(nm!==(user.name||"")||lv!==user.level||dr!==(user.dir||"de-sv")||ow!==!!user.onlyOwn){user.name=nm;user.level=lv;user.dir=dr;user.onlyOwn=ow;saveUser();if(LS.get("as-remon",false))reminderSave()}
@@ -1331,7 +1348,7 @@ function syncTryApply(){
 function startListener(){
   if(syncUnsub)syncUnsub();
   syncUnsub=FB.onSnapshot(FB.collection(syncDb,"users",syncUser.uid,"as"),snap=>{
-    snap.docChanges().forEach(ch=>{if(ch.type==="removed")return;const k=ch.doc.id,d=ch.doc.data();
+    snap.docChanges().forEach(ch=>{if(ch.type==="removed")return;const k=ch.doc.id,d=ch.doc.data();if(k==="as-push"){remRestore(d);return}
       if(!SYNC_KEYS.includes(k)||!d||typeof d.t!=="number"||d.t<=(syncMeta[k]||0))return;syncIncoming[k]=d});
     if(!snap.metadata.fromCache){syncLast=Date.now();if(!syncPending.size)syncErr=""}
     syncTryApply();renderSync()},e=>{syncErr=syncErrText(e);renderSync()})}
