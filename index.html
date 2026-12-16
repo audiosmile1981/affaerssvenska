@@ -44,7 +44,15 @@ h2{font-size:1.2rem;font-weight:700;margin:0}
 /* Streak */
 .streak{background:var(--streak-bg);color:var(--streak-ink);border-radius:18px;padding:12px 16px;margin:10px 0 14px}
 .streak .big{font-size:1.9rem;font-weight:800;line-height:1}
-.streak .cal{font-size:1.5rem;line-height:1}
+.streak .rocket{display:inline-block;font-size:1.6rem;line-height:1;animation:launch 1.6s cubic-bezier(.3,.7,.4,1) 1,hover 2.4s ease-in-out 1.6s infinite}
+@keyframes launch{0%{transform:translate(-6px,10px) rotate(0);opacity:0}15%{opacity:1}25%,35%{transform:translate(-6px,10px) rotate(-3deg)}30%{transform:translate(-5px,10px) rotate(3deg)}100%{transform:translate(0,0)}}
+@keyframes hover{0%,100%{transform:translate(0,0)}50%{transform:translate(2px,-3px)}}
+@media (prefers-reduced-motion:reduce){.streak .rocket{animation:none}}
+.week{display:flex;justify-content:space-between;gap:6px;margin-top:12px}
+.week .dot{width:34px;height:34px;border-radius:50%;border:2px solid currentColor;opacity:.45;display:flex;align-items:center;justify-content:center;font-size:1.05rem;font-weight:800;line-height:1;color:inherit;box-sizing:border-box}
+.week .dot.today{border-width:3px;opacity:1}
+.week .dot.star{background:#F5B700;border-color:#F5B700;color:#FFFFFF;opacity:1}
+.week .dot.miss{background:#E5484D;border-color:#E5484D;color:#FFFFFF;opacity:1}
 .streak .cd{font-weight:800;font-size:.95rem}
 .streak .cd.late{color:#ff6b6b}
 .streak .goalbar{margin-top:10px}
@@ -196,10 +204,10 @@ table.st{width:100%;border-collapse:collapse;font-size:.9rem}table.st td,table.s
   </div>
   <div class="streak">
     <div class="row" style="justify-content:space-between;align-items:center">
-      <div class="row" style="gap:6px;align-items:center"><span class="big" id="sCur">0</span><span class="cal" aria-hidden="true">📆</span></div>
+      <div class="row" style="gap:6px;align-items:center"><span class="big" id="sCur">0</span><span class="rocket" aria-hidden="true">🚀</span></div>
       <div class="cd" id="sCd"></div>
     </div>
-    <div class="goalbar"><i id="gBar"></i></div>
+    <div class="week" id="sWeek" aria-label="Diese Woche"></div>
     <div class="lbl" style="margin-top:6px" id="gTxt"></div>
   </div>
   <button class="primary" id="learnAll">Alle fälligen Karten lernen</button>
@@ -276,6 +284,15 @@ function tzParts(ms){const z=userTz();const x=new Date(ms);if(!z)return {y:x.get
 const dkey=d=>{const p=tzParts(new Date(d).getTime());return p.y+"-"+String(p.m).padStart(2,"0")+"-"+String(p.d).padStart(2,"0")};
 const today0=()=>{const now=Date.now(),p=tzParts(now);return now-((p.h*60+p.mi)*60000)-(now%60000)};
 const prevKey=k=>{const d=new Date(k+"T12:00:00Z");d.setUTCDate(d.getUTCDate()-1);return d.toISOString().slice(0,10)};
+function renderWeek(){const w=$("sWeek");if(!w)return;
+  const tk=dkey(Date.now()),wd=(new Date(tk+"T12:00:00Z").getUTCDay()+6)%7;
+  const keys=Object.keys(streak.days).sort(),first=keys.find(k=>(streak.days[k]||{}).n>0||(streak.days[k]||{}).met)||tk;
+  let h="";for(let i=0;i<7;i++){const d=new Date(tk+"T12:00:00Z");d.setUTCDate(d.getUTCDate()+i-wd);const k=d.toISOString().slice(0,10);
+    const met=!!(streak.days[k]||{}).met;let cls="",sym="";
+    if(met){cls="star";sym="★"}else if(k<tk&&k>=first){cls="miss";sym="✕"}
+    if(k===tk)cls+=" today";
+    h+=`<span class="dot ${cls}">${sym}</span>`}
+  w.innerHTML=h}
 function curStreak(){
   let n=0,k=dkey(Date.now());
   if(!(streak.days[k]||{}).met)k=prevKey(k);
@@ -744,8 +761,8 @@ function renderHome(){
   $("hello").textContent=user.name?"Hej "+user.name+"!":"Affärssvenska";
   const t=streak.days[dkey(Date.now())]||{n:0,met:false};
   const nt=Math.min(newToday(),streak.ng),rvl=allCards().filter(isRev).length;
-  $("gBar").style.width=(t.met?100:Math.min(100,nt/streak.ng*100))+"%";
-  $("gTxt").textContent=t.met?(t.n+" Karten richtig"):("Neu "+nt+"/"+streak.ng+" · Wiederholen "+rvl);
+  renderWeek();
+  $("gTxt").textContent=t.met?"":("Neu "+nt+"/"+streak.ng+" · Wiederholen "+rvl);$("gTxt").classList.toggle("hidden",!!t.met);
   $("noData").classList.toggle("hidden",base.length>0);
   const cs=allCards(),due=cs.filter(isRev).length+Math.min(newLeft(),cs.filter(isNew).length); $("learnAll").textContent=due?"Lernen":"Nichts fällig – Freies Üben";
   const g=$("grid");g.innerHTML="";let lastBook="";
@@ -813,7 +830,6 @@ const fmtDay=t=>{const d=new Date(t);return String(d.getDate()).padStart(2,"0")+
 const daysFrom=t=>Math.round((t-today0())/DAY);
 const relDay=n=>n===0?"heute":n===1?"morgen":n===-1?"gestern":n>1?"in "+n+" Tagen":"vor "+(-n)+" Tagen";
 function reviewInfo(c){if(practice)return "";const s=st(c);let a=[];
-  if(s&&s.last)a.push("Zuletzt geübt: "+relDay(daysFrom(new Date(s.last).setHours(0,0,0,0))));
   const L=s?(s.lvl||0):0;
   if(failed.has(c.id))a.push("Kommt morgen wieder");
   if(!a.length)return "";
@@ -948,7 +964,7 @@ function reveal(){
     if(typed.trim()&&g!=="ok")h+=yoursHTML(typed,ans);
   }
   h+=`<div class="msg ${msgs[g][0]}">${msgs[g][1]}</div>`;
-  const src=(c.ki?"KI-Satz, ungeprüft":"")+(c.ki&&c.note?" · ":"")+(c.note||"");
+  const src=c.note||"";
   if(src)h+=`<div class="src">${esc(src)}</div>`;
   const say=sayOf(c);
   h+=`<div class="tools"><button class="tool" id="say">🔊 ${c.t==="w"||!c.s?"Anhören":"Satz"}</button>${copyBtns(c)}</div>`;
