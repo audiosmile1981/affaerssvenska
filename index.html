@@ -66,6 +66,9 @@ h2{font-size:1.2rem;font-weight:700;margin:0}
 .week .dot{width:34px;height:34px;border-radius:50%;border:2px solid currentColor;opacity:.45;display:flex;align-items:center;justify-content:center;font-size:1.05rem;font-weight:800;line-height:1;color:inherit;box-sizing:border-box}
 .week .dot.today{border-width:3px;opacity:1}
 .week .dot.star{background:#F5B700;border-color:#F5B700;color:#FFFFFF;opacity:1}
+@keyframes starpop{0%{transform:scale(.4);box-shadow:0 0 0 0 rgba(245,183,0,.9)}45%{transform:scale(1.5)}70%{transform:scale(.92)}100%{transform:scale(1);box-shadow:0 0 0 16px rgba(245,183,0,0)}}
+.week .dot.pop{animation:starpop .9s ease .25s both}
+.confetti{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:9999}
 .week .dot.miss{background:#E5484D;border-color:#E5484D;color:#FFFFFF;opacity:1}
 .streak .cd{font-weight:800;font-size:.95rem}
 .streak .cd.late{color:#ff6b6b}
@@ -142,6 +145,15 @@ textarea.solo{min-height:84px;text-align:left;resize:vertical;font-weight:600}
 .incard .primary{flex:1;max-width:260px}
 .hintbtn{background:none;border:0;color:var(--blue);font-weight:600;padding:10px 6px;font:inherit;font-weight:600;cursor:pointer}
 #card{touch-action:manipulation}
+.chars{display:flex;justify-content:center;gap:8px;margin-top:12px}
+.chars button{min-width:50px;font-size:1rem;padding:6px 14px;width:auto;margin:0;border-radius:10px;border:1px solid var(--line);background:var(--field,var(--bg));color:var(--ink);font-family:inherit;font-weight:600;cursor:pointer;-webkit-user-select:none;user-select:none}
+body.kbopen .chars{margin-top:6px;gap:6px}
+body.kbopen .chars button{min-width:42px;font-size:.95rem;padding:3px 10px}
+.duphint{margin-top:6px;padding:8px 10px;border-radius:12px;background:var(--blue-soft,rgba(30,91,184,.1));font-size:.9rem;color:var(--ink)}
+.duprow{display:flex;align-items:center;gap:8px;justify-content:space-between}
+.dupbtn{flex:none;background:none;border:1px solid var(--blue);color:var(--blue);border-radius:10px;padding:4px 10px;font:inherit;font-size:.85rem;font-weight:600;cursor:pointer;width:auto;margin:0}
+.dupview{margin-top:8px;display:flex;flex-direction:column;gap:6px}
+.dupcard{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
 #kbBar{display:none;align-items:center;justify-content:flex-end;gap:10px;padding:8px 0;flex:0 0 auto}
 #kbBar .primary{flex:1;max-width:320px;margin:0}
 /* Tastatur offen: Lernansicht passt genau in den sichtbaren Bereich über der Tastatur */
@@ -305,7 +317,7 @@ function renderWeek(){const w=$("sWeek");if(!w)return;
   let h="";for(let i=0;i<7;i++){const d=new Date(tk+"T12:00:00Z");d.setUTCDate(d.getUTCDate()+i-wd);const k=d.toISOString().slice(0,10);
     const met=!!(streak.days[k]||{}).met;let cls="",sym="";
     if(met){cls="star";sym="★"}else if(k<tk&&k>=first){cls="miss";sym='<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" fill="none"/></svg>'}
-    if(k===tk)cls+=" today";
+    if(k===tk){cls+=" today";if(met&&starPop===tk&&!$("vHome").classList.contains("hidden")){cls+=" pop";starPop=null}}
     h+=`<span class="dot ${cls}">${sym}</span>`}
   w.innerHTML=h}
 function curStreak(){
@@ -326,13 +338,27 @@ const isRev=c=>{const s=st(c);return !!s&&!s.done&&s.due<=today0()};
 function tomorrowCount(){const t1=today0()+86400000,cs=allCards().filter(c=>!user.onlyOwn||isOwn(c));let nw=0,rv=0;cs.forEach(c=>{const s=st(c);if(!s)nw++;else if(!s.done&&s.due<=t1)rv++});return Math.min(nw,streak.ng)+rv}
 const newLeft=()=>Math.max(0,streak.ng-newToday());
 function dayDone(){return (newLeft()===0||!allCards().some(isNew))&&!allCards().some(isRev)}
-function countToday(inc){
+// Tagesziel: Anzahl geübter Karten (jede Bewertung zählt, auch „Nochmal“)
+const goalN=()=>Math.max(1,parseInt(streak.goal,10)||30);
+const metToday=()=>!!(streak.days[dkey(Date.now())]||{}).met;
+let starPop=null;
+function countToday(){
   const k=dkey(Date.now()), t=streak.days[k]||{n:0,met:false};
-  if(inc)t.n++; let hit=false;
-  if(!t.met && dayDone()){t.met=true;hit=true}
+  t.n=(t.n||0)+1; let hit=false;
+  if(!t.met && t.n>=goalN()){t.met=true;hit=true}
   streak.days[k]=t; streak.best=Math.max(streak.best,curStreak()); saveStreak();
-  if(hit){fanfare();toast("Tagesziel erreicht! 🎉")}
+  if(hit){starPop=k;fanfare();confetti();toast("Tagesziel erreicht! 🎉")}
 }
+// Konfetti-Knall von unten (Blau und Gelb)
+function confetti(){try{
+  if(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+  const cv=document.createElement("canvas");cv.className="confetti";document.body.appendChild(cv);
+  const W=cv.width=innerWidth,H=cv.height=innerHeight,c=cv.getContext("2d"),cols=["#1E5BB8","#F5B700","#6FA2EE","#FFD84D","#0B3F8F"];
+  const sc=Math.max(1,H/700);
+  const mk=(x0,dir)=>({x:x0,y:H+10,vx:dir*(1+Math.random()*4.5)*sc+(Math.random()-.5)*2.5,vy:-(9+Math.random()*9)*sc,r:Math.random()*6.28,vr:(Math.random()-.5)*.35,w:6+Math.random()*7,h:4+Math.random()*5,c:cols[Math.random()*5|0],dr:.985+Math.random()*.01});
+  const ps=[];for(let i=0;i<340;i++){const k=i%3;ps.push(k===0?mk(W*.12,1):k===1?mk(W*.88,-1):mk(W*.5,(Math.random()-.5)*1.4))}
+  const t0=performance.now();(function f(t){c.clearRect(0,0,W,H);ps.forEach(p=>{p.vx*=p.dr;p.vy=p.vy*p.dr+.22*sc;p.x+=p.vx+Math.sin((t+p.r*500)/260)*.6;p.y+=p.vy;p.r+=p.vr;c.save();c.translate(p.x,p.y);c.rotate(p.r);c.scale(1,Math.abs(Math.cos(p.r*1.7))*.9+.1);c.fillStyle=p.c;c.fillRect(-p.w/2,-p.h/2,p.w,p.h);c.restore()});
+    if(t-t0<4200)requestAnimationFrame(f);else cv.remove()})(t0)}catch(e){}}
 // ---------- Status einer Karte ----------
 const st=c=>prog[c.id];
 const isDue=c=>{const s=st(c);return !s||(!s.done&&s.due<=today0())};
@@ -449,7 +475,7 @@ function yoursHTML(typed,ans){
 // ---------- Tagesziel als Countdown ----------
 function goalText(){if(practice)return "Freies Üben · "+queue.length+" Karten";
   const nw=queue.filter(c=>isNew(c)).length,rv=queue.length-nw;
-  if(!queue.length)return "Tagesziel ✓";
+  if(!queue.length)return metToday()?"Tagesziel ✓":"✓";
   return (nw?"Neu: "+nw+" · ":"")+"Wiederholen: "+rv}
 // ---------- Wörter exportieren (Excel) ----------
 const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
@@ -480,8 +506,8 @@ function exportRows(scope){
   const collOf=c=>{const k=cols.find(x=>x.match(c));return k?k.name:""};
   const stand=c=>{const s=st(c);if(!s)return "nicht geübt";if(s.never)return "nie wieder";if(s.done)return "gelernt";return "Stufe "+(s.lvl||0)+" von 6"};
   const pick=c=>{const s=st(c);if(scope==="all")return true;if(!s||s.never)return false;return scope==="done"?!!s.done:true};
-  const rows=[["Schwedisch","Deutsch","Wortart","Plural / Konj.","Beispielsatz (Schwedisch)","Übersetzung (Deutsch)","Sammlung","Lernstand"]];
-  cs.filter(pick).forEach(c=>{const info=c.info?(/^[1-4]$/.test(c.info)?"Konj. "+c.info:c.info):"";
+  const rows=[["Schwedisch","Deutsch","Wortart","Formen","Beispielsatz (Schwedisch)","Übersetzung (Deutsch)","Sammlung","Lernstand"]];
+  cs.filter(pick).forEach(c=>{const info=c.info||"";
     rows.push([c.sv,c.de,c.t==="w"?"Wendung":(c.typ||""),info,(c.s||"").replace(/[{}]/g,""),(c.d||"").replace(/\*\*/g,""),collOf(c),stand(c)])});
   return rows}
 function exportSheet(){
@@ -504,16 +530,23 @@ function exportSheet(){
 
 // ---------- Satz generieren (Anthropic API) ----------
 const MODELS=["claude-haiku-5-5","claude-sonnet-5-5"];
+const TYPES=["Subst.","Verb","Partikelverb","Verbausdruck","Adj.","Partizip","Adv.","Präp.","Ausdruck","Redewendung","Abkürzung"];
+const TYPLIST=TYPES.join(", ");
+const FORMS_RULE=`"info" enthält nur die Formen, ohne Bezeichnungen und ohne Konjugationsgruppe, getrennt durch „ – “: Subst.: bestimmter Singular – unbestimmter Plural – bestimmter Plural (z. B. „företaget – företag – företagen“; ohne Plural: „informationen – (kein Plural)“; ohne Singular: „pengarna – (kein Singular)“). Verb, Partikelverb, Verbausdruck, Redewendung und Ausdruck mit Verb: Präsens – Präteritum – Supinum nur des Grundverbs, ohne Partikel und ohne „sig“ (z. B. „driva“ → „driver – drev – drivit“, „ta över“ → „tar – tog – tagit“). Adj.: Neutrum – Plural (z. B. „stort – stora“), die Steigerung nur, wenn sie unregelmäßig ist (z. B. „bra – bättre – bäst“). Partizip (z. B. berättigad, upptagen): Neutrum – Plural (z. B. „berättigat – berättigade“, „upptaget – upptagna“). Adv.: Steigerung, falls steigerbar, sonst leer. Präp. und Ausdruck ohne Verb: leer. Abkürzung: die schwedische Langform (z. B. LAS → „lagen om anställningsskydd“).`;
+const QUALITY_RULE=`Der schwedische Satz muss vollständig schwedisch sein: kein einziges deutsches Wort, auch keine deutschen Namen für Personen oder Dinge (also „leverantören“, nicht „Lieferanten“). Halte die schwedische Wortstellung ein: Steht am Satzanfang eine Zeit- oder Ortsangabe, ein anderes Satzglied oder ein Nebensatz, folgt direkt das gebeugte Verb, danach das Subjekt, erst danach das Objekt (richtig: „På kontoret rapporterade en ny kollega misstaget till chefen.“, falsch: „På kontoret rapporterade misstaget en ny kollega till chefen.“). Natürlichkeit und korrekte Wortstellung gehen allen Vorgaben zur Abwechslung vor. Prüfe jeden Satz vor der Antwort auf Wortstellung und deutsche Wörter.`;
+// Deutsche Wörter im schwedischen Satz erkennen
+const germanish=t=>{const x=String(t||"").replace(/[{}*]/g,"");return /[üß]/i.test(x)||/(^|[^a-zåäöéA-ZÅÄÖÉ])(der|die|das|und|nicht|ist|sind|wird|werden|haben|mit|für|von|zum|zur|ein|eine|einen|ich|wir|auch|aber|oder|Lieferant\w*|Mitarbeiter\w*|Kollege\w*|Abteilung|Rechnung|Besprechung)(?=$|[^a-zåäöéA-ZÅÄÖÉ])/.test(x)};
 async function genSentence(key,word,de,topic){
   const prompt=`Du erstellst eine Lernkarte für einen deutschsprachigen Erwachsenen, der Business-Schwedisch auf Niveau ${lvl()} lernt.
 Lernwort: "${word}"${de?` (deutsche Bedeutung: ${de})`:""}. Ist das Wort deutsch, nimm die gängigste schwedische Entsprechung. Ist es falsch geschrieben, nimm die korrekte Schreibweise. Antworte sofort, ohne lange nachzudenken.
-Bestimme Grundform (bei Substantiven mit en/ett davor), Wortart, Pluralendung bzw. Konjugationsgruppe (1–4 wie in schwedischen Lehrbüchern) und eine kurze deutsche Bedeutung.
+Bestimme Grundform (bei Substantiven mit en/ett davor), Wortart, die Formen und eine kurze deutsche Bedeutung. ${FORMS_RULE}
 Schreibe EINEN natürlichen, idiomatischen schwedischen Beispielsatz aus dem Arbeitsleben${topic?` (Thema der Sammlung: ${topic})`:""}, ${lvlRule()} Markiere das Lernwort in genau der Form, in der es im Satz steht, genau einmal mit geschweiften Klammern.
 Vorgaben für diesen Satz, halte dich genau daran: ${varyLine()}
+${QUALITY_RULE}
 Übersetze den Satz in natürliches Deutsch und setze die Entsprechung des Lernworts samt Artikel in **doppelte Sternchen**.
 Antworte NUR mit JSON, ohne Erklärung und ohne Codeblock:
-{"sv":"ett företag","de":"Unternehmen","typ":"Subst.","info":"-","s":"Hon har arbetat på samma {företag} i tio år.","d":"Sie arbeitet seit zehn Jahren in **demselben Unternehmen**."}
-"typ" ist eines von: Subst., Verb, Partikelverb, Adj., Adv., Ausdruck, Verbausdruck.`;
+{"sv":"ett företag","de":"Unternehmen","typ":"Subst.","info":"företaget – företag – företagen","s":"Hon har arbetat på samma {företag} i tio år.","d":"Sie arbeitet seit zehn Jahren in **demselben Unternehmen**."}
+"typ" ist eines von: ${TYPLIST}.`;
   const o=await askJSON(key,prompt);rememberStart(o.s);return o;
 }
 async function askJSON(key,prompt,list){
@@ -536,8 +569,8 @@ async function askJSON(key,prompt,list){
     const txt=(j.content||[]).filter(x=>x.type==="text").map(x=>x.text||"").join("").replace(/```json|```/g,"").trim();
     const m=txt.match(list?/\[[\s\S]*\]/:/\{[\s\S]*\}/);
     let o=null;if(m){try{o=JSON.parse(m[0])}catch(e){}}
-    if(list){if(Array.isArray(o)&&o.length)return o;last="Modell "+model+", stop_reason "+(j.stop_reason||"?")+": "+(txt||"").slice(0,160);if(++tries<3)continue;throw new Error("Keine brauchbare Antwort. Details: "+last)}
-    if(!o||!o.s||!/\{.+?\}/.test(o.s)){last="Modell "+model+", stop_reason "+(j.stop_reason||"?")+": "+(txt||JSON.stringify(j)).slice(0,160);if(++tries<3)continue;throw new Error("Kein brauchbarer Satz. Details: "+last)}
+    if(list){if(Array.isArray(o)&&o.length){if(o.some(x=>x&&germanish(x.s))&&++tries<3){last="deutsche Wörter";continue}o.forEach(x=>{if(x&&germanish(x.s)){x.s="";x.d=""}});return o}last="Modell "+model+", stop_reason "+(j.stop_reason||"?")+": "+(txt||"").slice(0,160);if(++tries<3)continue;throw new Error("Keine brauchbare Antwort. Details: "+last)}
+    if(!o||!o.s||!/\{.+?\}/.test(o.s)||germanish(o.s)){if(o&&germanish(o.s)&&tries>=2)throw new Error("Der Satz enthielt deutsche Wörter. Bitte noch einmal versuchen.");last="Modell "+model+", stop_reason "+(j.stop_reason||"?")+": "+(txt||JSON.stringify(j)).slice(0,160);if(++tries<3)continue;throw new Error("Kein brauchbarer Satz. Details: "+last)}
     return o;
   }
   throw new Error("Kein passendes Modell gefunden. Details: "+String(last).slice(0,160));
@@ -545,27 +578,27 @@ async function askJSON(key,prompt,list){
 async function translateSentence(key,word,de,sv,dt,dir,svWord){
   const prompt=`Du hilfst einem deutschsprachigen Erwachsenen, der Business-Schwedisch auf Niveau ${lvl()} lernt, eine Lernkarte zu erstellen.
 Lernwort: "${word}"${de?` (deutsche Bedeutung: ${de})`:""}.
-${dir==="sv2de"?`Hier ist ein schwedischer Beispielsatz:\n"${sv}"\nÜbersetze ihn in natürliches, idiomatisches Deutsch. Ändere den schwedischen Satz nicht, außer um offensichtliche Tippfehler zu korrigieren.`:`Hier ist ein deutscher Beispielsatz:\n"${dt}"\nÜbersetze ihn in natürliches, idiomatisches Schwedisch, wie es ein Muttersprachler im Büro sagen würde. Verwende darin das Lernwort. Ändere den deutschen Satz nicht, außer um offensichtliche Tippfehler zu korrigieren.`}
+${dir==="sv2de"?`Hier ist ein schwedischer Beispielsatz:\n"${sv}"\nÜbersetze ihn in natürliches, idiomatisches Deutsch. Ändere den schwedischen Satz nicht, außer um offensichtliche Tippfehler zu korrigieren.`:`Hier ist ein deutscher Beispielsatz:\n"${dt}"\nÜbersetze ihn in natürliches, idiomatisches Schwedisch, wie es ein Muttersprachler im Büro sagen würde. Verwende darin das Lernwort. ${QUALITY_RULE} Ändere den deutschen Satz nicht, außer um offensichtliche Tippfehler zu korrigieren.`}
 Antworte sofort, ohne lange nachzudenken.
 Markiere im schwedischen Satz das Lernwort in genau der Form, in der es im Satz steht, genau einmal mit geschweiften Klammern.
 Setze im deutschen Satz die Entsprechung des Lernworts samt Artikel in **doppelte Sternchen**.
-Gib außerdem das Lernwort selbst an: "sv" = schwedische Grundform (bei Substantiven mit en/ett davor), "de" = kurze deutsche Bedeutung der Grundform (bei Substantiven mit Artikel, z. B. „das Unternehmen“; bei Verben im Infinitiv), "typ" = eines von Subst., Verb, Partikelverb, Adj., Adv., Ausdruck, Verbausdruck, "info" = Pluralendung bzw. Konjugationsgruppe (1–4).${svWord?` Das schwedische Lernwort ist „${svWord}“.`:""}
+Gib außerdem das Lernwort selbst an: "sv" = schwedische Grundform (bei Substantiven mit en/ett davor), "de" = kurze deutsche Bedeutung der Grundform (bei Substantiven mit Artikel, z. B. „das Unternehmen“; bei Verben im Infinitiv), "typ" = eines von ${TYPLIST}. ${FORMS_RULE}${svWord?` Das schwedische Lernwort ist „${svWord}“.`:""}
 Antworte NUR mit JSON, ohne Erklärung und ohne Codeblock:
-{"sv":"ett företag","de":"das Unternehmen","typ":"Subst.","info":"-","s":"Hon har arbetat på samma {företag} i tio år.","d":"Sie arbeitet seit zehn Jahren in **demselben Unternehmen**."}`;
+{"sv":"ett företag","de":"das Unternehmen","typ":"Subst.","info":"företaget – företag – företagen","s":"Hon har arbetat på samma {företag} i tio år.","d":"Sie arbeitet seit zehn Jahren in **demselben Unternehmen**."}`;
   return askJSON(key,prompt);
 }
 const SITS=["eine E-Mail an einen Kunden","ein Teammeeting","ein Telefonat mit einem Lieferanten","ein Gespräch zwischen Chefin und Mitarbeiter","eine Verhandlung","ein Bewerbungsgespräch","eine Präsentation vor der Geschäftsleitung","ein Gespräch in der Kaffeeküche","ein Projekt-Update","ein Gespräch mit der HR-Abteilung","eine Notiz im Protokoll","eine Frage an eine Kollegin"];
 const pickSit=()=>SITS[Math.floor(Math.random()*SITS.length)];
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 const NAMES=["Anna","Erik","Sara","Johan","Lina","Ahmed","Maria","Oskar","Fatima","Lars","Elin","Mikael","Sofia","Jonas","Karin","Ali"];
-const WHO=()=>pick(["ich (jag)","du (du)","man (man)","eine Person mit dem Vornamen "+pick(NAMES),"zwei Personen mit den Vornamen "+pick(NAMES)+" und "+pick(NAMES),"das Team","die Abteilung (z. B. ekonomi, IT, marknad, inköp, lager)","eine Lieferantin","ein Praktikant","die neue Kollegin","der Vorstand","eine Behörde (z. B. Skatteverket, Arbetsförmedlingen)","ein unpersönliches „det“ oder „det finns“","eine Sache als Subjekt (z. B. rapporten, systemet, leveransen, mötet, budgeten)"]);
+const WHO=()=>pick(["jag","du","man","en person som heter "+pick(NAMES),"två personer som heter "+pick(NAMES)+" och "+pick(NAMES),"teamet","avdelningen (t.ex. ekonomi, IT, marknad, inköp, lager)","leverantören","praktikanten","den nya kollegan","styrelsen","en myndighet (t.ex. Skatteverket, Arbetsförmedlingen)","ett opersonligt „det“ eller „det finns“","en sak som subjekt (t.ex. rapporten, systemet, leveransen, mötet, budgeten)"]);
 const FORM=()=>pick(["Aussagesatz, beginnt mit dem Subjekt","Aussagesatz, beginnt mit einer Zeitangabe (z. B. I morgon, Efter lunch, Nästa vecka, I fredags)","Aussagesatz, beginnt mit einer Ortsangabe (z. B. På kontoret, I Göteborg, På mässan)","Frage mit Fragewort (Varför, När, Hur, Vem, Var, Vilken)","Ja/Nein-Frage, die NICHT mit „Kan“ beginnt (z. B. Har, Ska, Behöver, Vet, Hinner)","höfliche Bitte oder Aufforderung (Imperativ)","Satz mit Nebensatz am Anfang (Om …, När …, Eftersom …, Innan …)","kurze Antwort oder Reaktion in einem Gespräch"]);
-const SITS2=["eine E-Mail","ein Chat in Teams oder Slack","ein Teammeeting","ein Telefonat","eine Dienstreise","eine Messe","ein Kundenbesuch","eine Rechnung oder Bestellung","die Urlaubsplanung","der erste Arbeitstag","eine Fika-Pause","ein Bewerbungsgespräch","eine Verhandlung","ein Workshop","eine Präsentation","ein Problem mit der IT","ein Lieferverzug","ein Jahresgespräch","eine Weihnachtsfeier","Homeoffice","eine Umstrukturierung","ein Budget- oder Zahlengespräch"];
-function varyLine0(){return `wer: ${WHO()}; Form: ${FORM()}; Situation: ${pick(SITS2)}`}
+const SITS2=["ett mejl","en chatt i Teams eller Slack","ett teammöte","ett telefonsamtal","en tjänsteresa","en mässa","ett kundbesök","en faktura eller beställning","semesterplaneringen","första arbetsdagen","en fikapaus","en anställningsintervju","en förhandling","en workshop","en presentation","ett IT-problem","en försenad leverans","ett medarbetarsamtal","en julfest","distansarbete","en omorganisation","ett samtal om budget och siffror"];
+function varyLine0(){return `wer (schwedisch): ${WHO()}; Form: ${FORM()}; Situation (schwedisch): ${pick(SITS2)}`}
 function lastStarts(){return LS.get("as-starts",[])}
 function rememberStart(s){if(!s)return;const w=String(s).replace(/[{}]/g,"").trim().split(/\s+/).slice(0,2).join(" ").replace(/[,.!?]+$/,"");if(!w)return;const a=lastStarts().filter(x=>x.toLowerCase()!==w.toLowerCase());a.unshift(w);LS.set("as-starts",a.slice(0,20))}
-function varyLine(){const ls=lastStarts();return `Wer handelt oder spricht: ${WHO()}. Satzform: ${FORM()}. Situation: ${pick(SITS2)}.${ls.length?` Beginne den Satz NICHT mit diesen zuletzt verwendeten Anfängen: ${ls.map(x=>"„"+x+"“").join(", ")}.`:""} Vermeide außerdem die abgegriffenen Anfänge „Chefen“, „Kunden“, „Kan jag“, „Kan du“ und „Vi“, sofern die Vorgabe sie nicht verlangt.`}
-function cardRules(n){return `Schreibe für jedes Wort EINEN natürlichen, idiomatischen schwedischen Beispielsatz aus dem Arbeitsleben, ${lvlRule()} Keine zwei Sätze dürfen gleich beginnen. Halte dich bei jedem Wort genau an die Vorgaben in eckigen Klammern (wer handelt, Satzform, Situation). Markiere das Lernwort in genau der Form, in der es im Satz steht, genau einmal mit geschweiften Klammern. Übersetze den Satz in natürliches Deutsch und setze die Entsprechung des Lernworts samt Artikel in **doppelte Sternchen**. Antworte sofort, ohne lange nachzudenken.`+(n?"\nVorgaben für die Sätze, der Reihe nach (ein Satz pro Zeile):\n"+Array.from({length:n},(_,k)=>(k+1)+". "+varyLine0()).join("\n")+(lastStarts().length?"\nBeginne keinen Satz mit: "+lastStarts().map(x=>"„"+x+"“").join(", ")+".":""):"")}
+function varyLine(){const ls=lastStarts();return `Wer handelt oder spricht (auf Schwedisch): ${WHO()}. Satzform: ${FORM()}. Situation (auf Schwedisch): ${pick(SITS2)}.${ls.length?` Beginne den Satz NICHT mit diesen zuletzt verwendeten Anfängen: ${ls.map(x=>"„"+x+"“").join(", ")}.`:""} Vermeide außerdem die abgegriffenen Anfänge „Chefen“, „Kunden“, „Kan jag“, „Kan du“ und „Vi“, sofern die Vorgabe sie nicht verlangt.`}
+function cardRules(n){return `Schreibe für jedes Wort EINEN natürlichen, idiomatischen schwedischen Beispielsatz aus dem Arbeitsleben, ${lvlRule()} Keine zwei Sätze dürfen gleich beginnen. Halte dich bei jedem Wort genau an die Vorgaben in eckigen Klammern (wer handelt, Satzform, Situation). Markiere das Lernwort in genau der Form, in der es im Satz steht, genau einmal mit geschweiften Klammern. Übersetze den Satz in natürliches Deutsch und setze die Entsprechung des Lernworts samt Artikel in **doppelte Sternchen**. ${QUALITY_RULE} Antworte sofort, ohne lange nachzudenken.`+(n?"\nVorgaben für die Sätze, der Reihe nach (ein Satz pro Zeile):\n"+Array.from({length:n},(_,k)=>(k+1)+". "+varyLine0()).join("\n")+(lastStarts().length?"\nBeginne keinen Satz mit: "+lastStarts().map(x=>"„"+x+"“").join(", ")+".":""):"")}
 async function genBatch(key,items,topic){
   const prompt=`Du erstellst Lernkarten für einen deutschsprachigen Erwachsenen, der Business-Schwedisch auf Niveau ${lvl()} lernt${topic?` (Thema: ${topic})`:""}.
 ${cardRules()}
@@ -596,10 +629,10 @@ async function suggestWords(key,topic,count){
   const prompt=`Du erstellst Lernkarten für einen deutschsprachigen HR-Profi, der Business-Schwedisch auf Niveau ${lvl()} lernt und in Schweden arbeiten möchte.
 Schlage ${count} verschiedene (keines doppelt) nützliche, gebräuchliche schwedische Wörter oder feste Wendungen zum Thema „${topic}“ vor, die im schwedischen Berufsalltag wirklich verwendet werden. Nur echte, gängige Wörter, nichts Erfundenes, keine veralteten Begriffe.
 Diese Wörter kennt der Lernende schon, schlage KEINES davon vor: ${known}
-Gib für jedes Wort Grundform (bei Substantiven mit en/ett davor), kurze deutsche Bedeutung, Wortart (eines von: Subst., Verb, Partikelverb, Adj., Adv., Ausdruck, Verbausdruck) und Pluralendung bzw. Konjugationsgruppe (1–4) an.
+Gib für jedes Wort Grundform (bei Substantiven mit en/ett davor), kurze deutsche Bedeutung, Wortart (eines von: ${TYPLIST}) und die Formen an. ${FORMS_RULE}
 ${cardRules(count)}
 Antworte NUR mit einem JSON-Array, ohne Erklärung und ohne Codeblock:
-[{"sv":"en introduktion","de":"Einarbeitung, Onboarding","typ":"Subst.","info":"-er","s":"Alla nyanställda får en {introduktion} under första veckan.","d":"Alle neuen Mitarbeitenden bekommen in der ersten Woche **eine Einarbeitung**."}]`;
+[{"sv":"en introduktion","de":"Einarbeitung, Onboarding","typ":"Subst.","info":"introduktionen – introduktioner – introduktionerna","s":"Alla nyanställda får en {introduktion} under första veckan.","d":"Alle neuen Mitarbeitenden bekommen in der ersten Woche **eine Einarbeitung**."}]`;
   const res=await askJSON(key,prompt,true);(res||[]).forEach(o=>o&&rememberStart(o.s));return res;
 }
 async function askText(key,content,opts){
@@ -659,10 +692,10 @@ Jedes Wort darf nur EINMAL vorkommen, auch wenn es im Text mehrfach steht – w�
 Gib Verben ohne „att“ an (also „förena“, nicht „att förena“).
 Sortiere nach Nützlichkeit, das nützlichste zuerst.
 Diese Wörter kennt der Lernende schon, wähle KEINES davon aus (auch nicht in gebeugter Form): ${known}
-Gib für jedes Wort die Grundform an (bei Substantiven mit en/ett davor; bei Partikelverben die ganze Verbindung), eine kurze deutsche Bedeutung in genau diesem Zusammenhang, die Wortart (eines von: Subst., Verb, Partikelverb, Adj., Adv., Ausdruck, Verbausdruck) und Pluralendung bzw. Konjugationsgruppe (1–4).
+Gib für jedes Wort die Grundform an (bei Substantiven mit en/ett davor; bei Partikelverben die ganze Verbindung), eine kurze deutsche Bedeutung in genau diesem Zusammenhang, die Wortart (eines von: ${TYPLIST}) und die Formen. ${FORMS_RULE}
 Als Beispielsatz übernimmst du den Satz aus dem Text, in dem das Wort vorkommt, wörtlich (ist er sehr lang, kürze ihn behutsam auf höchstens 20 Wörter). Markiere darin das Lernwort in der Form, in der es dort steht, genau einmal mit geschweiften Klammern. Übersetze den Satz in natürliches Deutsch und setze die Entsprechung des Lernworts samt Artikel in **doppelte Sternchen**.
 Antworte sofort, ohne lange nachzudenken. Antworte NUR mit einem JSON-Array, ohne Erklärung und ohne Codeblock:
-[{"sv":"en arbetsuppgift","de":"Aufgabe, Arbeitsaufgabe","typ":"Subst.","info":"-er","s":"Dina {arbetsuppgifter} omfattar rekrytering och onboarding.","d":"Deine **Aufgaben** umfassen Recruiting und Onboarding."}]`;
+[{"sv":"en arbetsuppgift","de":"Aufgabe, Arbeitsaufgabe","typ":"Subst.","info":"arbetsuppgiften – arbetsuppgifter – arbetsuppgifterna","s":"Dina {arbetsuppgifter} omfattar rekrytering och onboarding.","d":"Deine **Aufgaben** umfassen Recruiting und Onboarding."}]`;
   return askJSON(key,prompt,true);
 }
 function textSheet(){
@@ -737,7 +770,7 @@ function textSheet(){
         if(cid==="__new__"){nm=$("txName").value.trim()||def;cid="c"+Date.now().toString(36);user.colls.push({id:cid,name:nm})}else nm=user.colls.find(x=>x.id===cid).name;
         let n=0;
         $("txList").querySelectorAll("input[type=checkbox]").forEach(cb=>{if(!cb.checked)return;const o=list[+cb.dataset.i];const ok=o.s&&/\{.+?\}/.test(o.s);
-          user.cards.push({id:"u"+Date.now().toString(36)+cb.dataset.i,t:"v",de:o.de,sv:o.sv,info:o.info||"",typ:o.typ||"Subst.",s:ok?o.s:"",d:ok?(o.d||""):"",alt:[],note:"Aus deinem Text",ki:true,coll:cid});n++});
+          user.cards.push({id:"u"+Date.now().toString(36)+cb.dataset.i,t:"v",de:o.de,sv:o.sv,info:o.info||"",typ:o.typ||"Subst.",s:ok?o.s:"",d:ok?(o.d||""):"",alt:[],note:"",ki:true,coll:cid});n++});
         if(!n){$("txMsg").textContent="Bitte mindestens ein Wort anhaken.";return}
         saveUser();closeSheet();openColl(cid);toast(n+" Karten in „"+esc(nm)+"“")};
     }catch(e){$("txMsg").textContent=e.message||"Das hat nicht geklappt."}
@@ -788,7 +821,7 @@ function renderHome(){
   const t=streak.days[dkey(Date.now())]||{n:0,met:false};
   const nt=Math.min(newToday(),streak.ng),rvl=allCards().filter(isRev).length;
   renderWeek();
-  $("gTxt").textContent=t.met?"":("Neu "+nt+"/"+streak.ng+" · Wiederholen "+rvl);$("gTxt").classList.toggle("hidden",!!t.met);
+  $("gTxt").textContent=(t.n||0)+" / "+goalN()+" Karten";$("gTxt").classList.remove("hidden");
   $("noData").classList.toggle("hidden",base.length>0);
   {const n=allCards().filter(c=>isOwn(c)&&isNew(c)).length;$("ownNew").classList.toggle("hidden",!n);$("ownChip").textContent=n+(n===1?" Wort":" Wörter")}
   const cs=allCards(),due=cs.filter(isRev).length+Math.min(newLeft(),cs.filter(isNew).length); $("learnAll").textContent=due?"Lernen":"Nichts fällig – Freies Üben";
@@ -842,7 +875,7 @@ function renderStats(){
   // Letzte 14 Tage
   const arr=[];for(let i=13;i>=0;i--){const x=new Date();x.setHours(12,0,0,0);x.setDate(x.getDate()-i);const k=dkey(x);arr.push({k,d:x,n:(streak.days[k]||{}).n||0,met:(streak.days[k]||{}).met})}
   const mx=Math.max(1,...arr.map(a=>a.n));
-  h+=`<div class="statbox" style="margin-top:10px"><span>Richtige Karten der letzten 14 Tage (grün = Tagesziel erreicht)</span>
+  h+=`<div class="statbox" style="margin-top:10px"><span>Geübte Karten der letzten 14 Tage (grün = Tagesziel erreicht)</span>
    <div class="bars">${arr.map(a=>`<div class="${a.met?"met":""}" style="height:${a.n/mx*100}%" title="${a.n}"></div>`).join("")}</div>
    <div class="barlbl">${arr.map(a=>`<span>${a.d.getDate()}.</span>`).join("")}</div></div>`;
   const groups=[["Alle Karten",c=>!c.coll],["Eigene Sammlungen",c=>!!c.coll]];
@@ -894,12 +927,12 @@ async function genFromContext(key,word,sentence){
   const prompt=`Du erstellst eine Lernkarte für einen deutschsprachigen Erwachsenen, der Business-Schwedisch auf Niveau ${lvl()} lernt.
 Er hat in diesem schwedischen Satz das Wort "${word}" angetippt und möchte es lernen:
 "${sentence}"
-Bestimme die Grundform des Wortes (bei Substantiven mit en/ett davor; gehört das Wort erkennbar zu einem Partikelverb oder einer festen Wendung im Satz, nimm diese), die Wortart, Pluralendung bzw. Konjugationsgruppe (1–4 wie in schwedischen Lehrbüchern) und eine kurze deutsche Bedeutung in genau diesem Zusammenhang.
+Bestimme die Grundform des Wortes (bei Substantiven mit en/ett davor; gehört das Wort erkennbar zu einem Partikelverb oder einer festen Wendung im Satz, nimm diese), die Wortart (eines von: ${TYPLIST}), die Formen und eine kurze deutsche Bedeutung in genau diesem Zusammenhang. ${FORMS_RULE}
 Übernimm den Satz unverändert als Beispielsatz und markiere darin das Lernwort in der Form, in der es dort steht, genau einmal mit geschweiften Klammern.
 Übersetze den Satz in natürliches Deutsch und setze die Entsprechung des Lernworts samt Artikel in **doppelte Sternchen**.
 Antworte sofort, ohne lange nachzudenken. Antworte NUR mit JSON, ohne Erklärung und ohne Codeblock:
-{"sv":"ett företag","de":"Unternehmen","typ":"Subst.","info":"-","s":"Hon har drivit sitt eget {företag} i tio år.","d":"Sie führt ihr eigenes **Unternehmen** seit zehn Jahren."}
-"typ" ist eines von: Subst., Verb, Partikelverb, Adj., Adv., Ausdruck, Verbausdruck.`;
+{"sv":"ett företag","de":"Unternehmen","typ":"Subst.","info":"företaget – företag – företagen","s":"Hon har drivit sitt eget {företag} i tio år.","d":"Sie führt ihr eigenes **Unternehmen** seit zehn Jahren."}
+"typ" ist eines von: ${TYPLIST}.`;
   return askJSON(key,prompt);
 }
 // ---------- Lernen ----------
@@ -946,8 +979,8 @@ let curDir="de-sv";
 function next(){
   $("left").textContent=goalText();tries=0;
   if(!queue.length){["card","actFront","actBack","hintRow"].forEach(i=>$(i).classList.add("hidden"));$("done").classList.remove("hidden");
-    $("doneTxt").textContent=practice?"Du hast alle Karten dieser Auswahl einmal frei geübt.":(dayDone()?"Tagesziel erreicht: Deine neuen Wörter und alle Wiederholungen für heute sind erledigt.":"Für diese Auswahl ist heute nichts mehr dran.");
-    if(!practice&&dayDone()){const n=tomorrowCount(),b=document.createElement("b");b.style.display="block";b.style.marginTop="8px";b.textContent="Morgen: "+n+(n===1?" Karte":" Karten");$("doneTxt").appendChild(b)}
+    $("doneTxt").textContent=practice?"Du hast alle Karten dieser Auswahl einmal frei geübt.":(metToday()?"Tagesziel erreicht.":"Für diese Auswahl ist heute nichts mehr dran.");
+    if(!practice&&metToday()){const n=tomorrowCount(),b=document.createElement("b");b.style.display="block";b.style.marginTop="8px";b.textContent="Morgen: "+n+(n===1?" Karte":" Karten");$("doneTxt").appendChild(b)}
     $("doneMore").classList.toggle("hidden",practice||!allCards().filter(lastFilter).some(isNew));return}
   cur=queue[0];revealed=false;hintLvl=0;
   ["card","actFront","hintRow"].forEach(i=>$(i).classList.remove("hidden"));$("actBack").classList.add("hidden");$("done").classList.add("hidden");
@@ -967,15 +1000,26 @@ function next(){
     }else h+=`<input class="gap solo" id="gap" enterkeyhint="go" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Auf Schwedisch …">`;
     h+=`<div class="msg" id="msg"></div>`;
   }
+  if(curDir!=="sv-de")h+=`<div class="chars" id="chars">${["å","ö","ä"].map(ch=>`<button type="button" data-ch="${ch}">${ch}</button>`).join("")}</div>`;
   h+=copyRow(c);
   h+=`<div class="incard"><button class="hintbtn" id="hint2" type="button">Hinweis</button><button class="primary" id="check2" type="button">Aufdecken</button></div>`;
   $("card").innerHTML=h;$("card").style.transform="";$("card").classList.remove("rev");
   $("editCur").onclick=()=>editCard(c,true);
   $("check2").onclick=reveal;$("hint2").onclick=hint;bindCopy(c);if(curDir==="sv-de"){$("hintRow").classList.add("hidden");$("hint2").style.display="none"}
+  bindChars();
   const g=$("gap");if(curDir!=="sv-de"){g.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();reveal()}});
   setTimeout(()=>g.focus({preventScroll:true}),60);}
   ttsPrefetch(sayOf(c));
 }
+// å · ö · ä: Buchstaben an der Cursorposition einsetzen, Tastatur bleibt offen
+function bindChars(){const box=$("chars");if(!box)return;let touched=0;
+  const put=ch=>{const g=$("gap");if(!g||revealed)return;const a=g.selectionStart??g.value.length,b=g.selectionEnd??a;
+    g.setRangeText(ch,a,b,"end");g.dispatchEvent(new Event("input",{bubbles:true}));g.focus({preventScroll:true})};
+  box.querySelectorAll("button").forEach(b=>{
+    b.addEventListener("mousedown",e=>e.preventDefault());
+    b.addEventListener("touchstart",e=>e.preventDefault(),{passive:false});
+    b.addEventListener("touchend",e=>{e.preventDefault();touched=Date.now();put(b.dataset.ch)});
+    b.addEventListener("click",()=>{if(Date.now()-touched<600)return;put(b.dataset.ch)})})}
 function reveal(){
   if(revealed)return;
   if(curDir!=="sv-de"&&!tries&&grade(cur,$("gap").value)==="bad"){tries=1;const gp=$("gap"),cd=$("card");
@@ -991,7 +1035,7 @@ function reveal(){
     if(typed.trim()&&g!=="ok")h+=yoursHTML(typed,[c.sv].concat(c.alt||[]));
   }else{
     let lem=esc(c.sv);if(c.betont)lem=lem.replace(c.betont,"<u>"+esc(c.betont)+"</u>");
-    const info=c.info?(/^[1-4]$/.test(c.info)?"Konj. "+c.info:c.info):"";
+    const info=c.info||"";
     h+=`<div><span class="de-word">${esc(c.de)}</span><span class="typ">(${esc(c.typ)})</span></div><div class="lemma">${lem}<small>${esc(info)}</small>${c.old?'<span class="old">veraltet</span>':""}</div>`;
     if(c.s){const [a,b]=c.s.split(/\{.+?\}/);h+=`<div class="sv">${tw(a)}<span class="fill ${g==="ok"?"ok":"bad"}">${esc(ans[0])}</span>${tw(b)}</div><div class="dex">${bold(c.d)}</div>`}
     if(typed.trim()&&g!=="ok")h+=yoursHTML(typed,ans);
@@ -1021,7 +1065,7 @@ function rate(kind){
     prog[c.id]=s;saveProg();}
   if(kind==="no")failed.add(c.id);
   const after=()=>{const x=queue.shift();if(kind==="no")queue.push(allCards().find(y=>y.id===x.id)||x);busy=false;next();updUndo()};
-  sfx(kind);countToday(kind==="yes");
+  sfx(kind);countToday();
   const p=$("plant");
   if(p&&!practice&&kind!=="never"){p.outerHTML=plantBadge(c);const np=$("plant");np.classList.add(kind==="yes"?"grow":"wilt");
     setTimeout(()=>flyOut(kind,after),420)}
@@ -1075,18 +1119,44 @@ function makeGap(sentence,form,c){
   r=tryWrap(k);if(r)return r;
   return null;
 }
+// Überschrift des Formenfelds je Wortart (null = Feld ausblenden)
+const VERBISH=/^(att )?(vara|ha|få|gå|ta|bli|se|stå|slå|göra|komma|ge|hålla|ligga|sätta|säga|dra|bära|hitta|ställa|lägga|visa|fatta|knyta|äga|prata|jobba|starta|brinna|klättra|bolla|passa|visa|byta|skriva|ringa|sköta|lösa|möta|leda|driva)\b|^\S+a( |$)/i;
+function infoLabel(typ,sv,info,isNew){
+  if(typ==="Subst.")return "Deklination";
+  if(["Verb","Partikelverb","Verbausdruck","Redewendung"].includes(typ))return "Konjugation";
+  if(typ==="Adj.")return "Adjektivformen";
+  if(typ==="Partizip")return "Partizipformen";
+  if(typ==="Adv.")return (info||"").trim()||isNew?"Steigerung":null;
+  if(typ==="Abkürzung")return "Langform";
+  if(typ==="Ausdruck")return (info||"").trim()||VERBISH.test(String(sv||"").trim())?"Konjugation":null;
+  return null}
+// Hinweis, wenn es das Wort schon gibt oder ein sehr ähnliches
+const normW=w=>String(w||"").toLowerCase().replace(/\(.*?\)/g,"").replace(/^(en|ett|att)\s+/,"").replace(/[.,!?;:]/g,"").replace(/\s+/g," ").trim();
+function similarCards(sv,selfId){const q=normW(sv);if(q.length<2)return [];const out=[];
+  allCards().forEach(c=>{if(c.id===selfId)return;const w=normW(c.sv);if(!w)return;let score=0;
+    if(w===q)score=3;
+    else if(q.length>=4&&w.length>=4){const sh=q.length<w.length?q:w,lo=q.length<w.length?w:q;
+      if(lo.startsWith(sh)&&lo.length-sh.length<=3&&!/\s/.test(lo.slice(sh.length)))score=2;
+      else if(Math.min(q.length,w.length)>=5&&Math.abs(q.length-w.length)<=1&&lev(q,w)<=1)score=1}
+    if(score)out.push([score,c])});
+  return out.sort((a,b)=>b[0]-a[0]).slice(0,3).map(x=>x[1])}
+function showDup(sv,selfId){const box=$("dupHint");if(!box)return;const m=similarCards(sv,selfId);
+  if(!m.length){box.classList.add("hidden");box.innerHTML="";return}
+  const same=normW(m[0].sv)===normW(sv);
+  box.innerHTML=`<div class="duprow"><span>${same?"Gibt es schon":"Sehr ähnlich"}: ${m.map(c=>`<b>${esc(c.sv)}</b>`).join(" · ")}</span><button type="button" class="dupbtn" id="dupSee">Ansehen</button></div><div class="dupview hidden" id="dupView">${m.map(c=>{const col=c.coll?(getColl(c.coll)||{}).name||"":"Alle Karten";return `<div class="dupcard"><div><b>${esc(c.sv)}</b> – ${esc(c.de)}</div>${c.s?`<div class="muted small">${esc(c.s.replace(/[{}]/g,""))}</div>`:""}<div class="muted small">${esc(col)}</div></div>`}).join("")}</div>`;
+  box.classList.remove("hidden");$("dupSee").onclick=()=>{const v=$("dupView");v.classList.toggle("hidden");$("dupSee").textContent=v.classList.contains("hidden")?"Ansehen":"Ausblenden"}}
 function editCard(c,fromLearn){
   const isNew=!c.id, isUser=isNew||user.cards.some(x=>x.id===c.id);
   const g=c.s?(c.s.match(/\{(.+?)\}/)||[])[1]||"":"";
   sheet(`<h2>${isNew?"Neue Karte":"Karte bearbeiten"}</h2>
    ${c.pick?`<label>Sammlung</label><select id="eColl">${collections().map(x=>`<option value="${x.id}"${x.id===c.pick?" selected":""}>${esc(x.name)}</option>`).join("")}${user.colls.some(x=>x.name==="Meine Wörter")?"":`<option value="__new__"${c.pick==="__new__"?" selected":""}>Meine Wörter (neu)</option>`}</select>`:""}
    <label>Kartentyp</label><select id="eT"><option value="v"${c.t!=="w"?" selected":""}>Vokabel</option><option value="w"${c.t==="w"?" selected":""}>Wendung</option></select>
-   <label id="lSv">Schwedisch (mit en/ett)</label><div class="flagfield"><span class="flag" aria-hidden="true">🇸🇪</span><input id="eSv" value="${esc(c.sv)}" autocapitalize="off"></div>
+   <label id="lSv">Schwedisch (mit en/ett)</label><div class="flagfield"><span class="flag" aria-hidden="true">🇸🇪</span><input id="eSv" value="${esc(c.sv)}" autocapitalize="off"></div><div class="duphint hidden" id="dupHint"></div>
    <label id="lDe">Deutsch</label><div class="flagfield"><span class="flag" aria-hidden="true">🇩🇪</span><input id="eDe" value="${esc(c.de)}"></div>
    <div id="genRow"><button class="secondary" id="eGen" type="button" style="width:100%;margin-top:10px">✨ Satz generieren</button><div class="muted small" id="genMsg" style="margin-top:6px"></div></div>
    <div id="vOnly">
-     <label>Pluralendung / Konjugation (optional)</label><input id="eInfo" value="${esc(c.info)}">
-     <label>Wortart</label><select id="eTyp">${["Subst.","Verb","Partikelverb","Adj.","Adv.","Ausdruck","Verbausdruck"].map(o=>`<option${o===c.typ?" selected":""}>${o}</option>`).join("")}</select>
+     <label>Wortart</label><select id="eTyp">${TYPES.map(o=>`<option${o===c.typ?" selected":""}>${o}</option>`).join("")}</select>
+     <div id="infoRow"><label id="lInfo">Deklination</label><input id="eInfo" value="${esc(c.info)}" autocapitalize="off"></div>
      <label>Schwedischer Beispielsatz (optional)</label><div class="flagfield"><span class="flag" aria-hidden="true">🇸🇪</span><textarea id="eS">${esc((c.s||"").replace(/[{}]/g,""))}</textarea></div>
      <label>Wort im Satz, falls gebeugt (z. B. „uppsägningen“)</label><input id="eForm" value="${esc(g)}" autocapitalize="off">
      <label>Deutsche Übersetzung des Satzes</label><div class="flagfield"><span class="flag" aria-hidden="true">🇩🇪</span><textarea id="eD">${esc(c.d||"")}</textarea></div>
@@ -1109,7 +1179,7 @@ function editCard(c,fromLearn){
       $("eSv").value=o.sv||word;if(!$("eDe").value.trim())$("eDe").value=o.de||"";
       $("eInfo").value=o.info||"";if(o.typ)$("eTyp").value=o.typ;
       const m=(o.s||"").match(/\{(.+?)\}/);$("eS").value=(o.s||"").replace(/[{}]/g,"");$("eForm").value=m?m[1]:"";
-      $("eD").value=o.d||"";generated=true;$("genMsg").textContent="Fertig – bitte kurz prüfen. Mit dem Knopf bekommst du einen anderen Satz.";
+      $("eD").value=o.d||"";generated=true;syncInfo();dupCheck();$("genMsg").textContent="Fertig – bitte kurz prüfen. Mit dem Knopf bekommst du einen anderen Satz.";
     }catch(e){$("genMsg").textContent=e.message||"Das hat nicht geklappt. Bitte noch einmal versuchen."}
     b.disabled=false;b.textContent="✨ Anderen Satz generieren";
   };
@@ -1124,19 +1194,22 @@ function editCard(c,fromLearn){
     try{const o=await translateSentence(key,word,$("eDe").value.trim(),sv,dt.replace(/\*\*/g,""),dir,$("eSv").value.trim());
       if(!$("eDe").value.trim()&&o.de)$("eDe").value=o.de;if(!$("eSv").value.trim()&&o.sv)$("eSv").value=o.sv;if(!$("eInfo").value.trim()&&o.info)$("eInfo").value=o.info;if(o.typ&&isNew&&!$("eTyp").dataset.touched)$("eTyp").value=o.typ;
       const m=(o.s||"").match(/\{(.+?)\}/);$("eS").value=(o.s||"").replace(/[{}]/g,"");$("eForm").value=m?m[1]:"";$("eD").value=o.d||"";
-      if(dir==="de2sv")generated=true;lastEdited="";
+      if(dir==="de2sv")generated=true;lastEdited="";syncInfo();dupCheck();
       $("trMsg").textContent=dir==="sv2de"?"Ins Deutsche übersetzt – bitte kurz prüfen.":"Ins Schwedische übersetzt – bitte kurz prüfen.";
     }catch(e){$("trMsg").textContent=e.message||"Das hat nicht geklappt. Bitte noch einmal versuchen."}
     b.disabled=false;b.textContent="🔁 Satz übersetzen";
   };
   const sync=()=>{const w=$("eT").value==="w";$("vOnly").classList.toggle("hidden",w);$("wOnly").classList.toggle("hidden",!w);$("genRow").classList.toggle("hidden",w);
-    $("lDe").textContent=w?"Situation auf Deutsch":"Deutsch";$("lSv").textContent=w?"Schwedische Wendung":"Schwedisch (mit en/ett)"};
+    $("lDe").textContent=w?"Situation auf Deutsch":"Deutsch";$("lSv").textContent=w?"Schwedische Wendung":"Schwedisch (mit en/ett)";syncInfo()};
+  const syncInfo=()=>{const l=infoLabel($("eTyp").value,$("eSv").value,$("eInfo").value,isNew);$("infoRow").classList.toggle("hidden",!l);if(l)$("lInfo").textContent=l};
+  $("eTyp").addEventListener("change",syncInfo);$("eSv").addEventListener("input",()=>{syncInfo();dupCheck()});
+  let dupT=0;const dupCheck=()=>{clearTimeout(dupT);dupT=setTimeout(()=>showDup($("eSv").value,c.id),250)};if(isNew&&c.sv)setTimeout(dupCheck,50);
   $("eTyp").addEventListener("change",()=>$("eTyp").dataset.touched="1");$("eT").onchange=sync;sync();$("eCancel").onclick=closeSheet;
   $("eSave").onclick=()=>{
     const t=$("eT").value,n={t,de:$("eDe").value.trim(),sv:$("eSv").value.trim(),note:$("eNote").value.trim()};
     if(!n.de||!n.sv){alert("Bitte Deutsch und Schwedisch ausfüllen.");return}
     if(t==="w"){Object.assign(n,{typ:"Wendung",info:"",s:"",d:"",alt:$("eAlt").value.split("\n").map(x=>x.trim()).filter(Boolean)})}
-    else{n.info=$("eInfo").value.trim();n.typ=$("eTyp").value;n.alt=[];
+    else{n.typ=$("eTyp").value;n.info=$("infoRow").classList.contains("hidden")?"":$("eInfo").value.trim();n.alt=[];
       const s=makeGap($("eS").value.trim(),$("eForm").value,n);
       if(s===null){alert("Ich finde das Wort nicht im Satz. Bitte trag unter „Wort im Satz“ genau die Form ein, die im Satz steht.");return}
       n.s=s;let d=$("eD").value.trim();
@@ -1161,7 +1234,7 @@ function editCard(c,fromLearn){
       genFromContext(key,c.autoCtx.word,c.autoCtx.sentence).then(o=>{
         $("eSv").value=o.sv||c.autoCtx.word;$("eDe").value=o.de||"";$("eInfo").value=o.info||"";if(o.typ)$("eTyp").value=o.typ;
         const m=(o.s||"").match(/\{(.+?)\}/);$("eS").value=(o.s||c.autoCtx.sentence).replace(/[{}]/g,"");$("eForm").value=m?m[1]:c.autoCtx.word;$("eD").value=o.d||"";
-        $("genMsg").textContent="Fertig – mit dem Satz, in dem du das Wort gefunden hast. Bitte kurz prüfen.";
+        syncInfo();dupCheck();$("genMsg").textContent="Fertig – mit dem Satz, in dem du das Wort gefunden hast. Bitte kurz prüfen.";
       }).catch(e=>{$("genMsg").textContent=e.message||"Das hat nicht geklappt. Bitte die Felder selbst ergänzen."})
       .finally(()=>{b.disabled=false;b.textContent="✨ Anderen Satz generieren"})}
   }
@@ -1250,6 +1323,7 @@ function settings(){
    <label>Dein Name</label><input id="sName" type="text" autocomplete="given-name" value="${esc(user.name||"")}" placeholder="Vorname">
 </div>
 <div class="spg hidden" data-pg="lernen">
+   <label>Tagesziel (Karten)</label><input id="sDaily" type="number" min="1" max="500" value="${goalN()}">
    <label>Neue Wörter pro Tag</label><input id="sGoal" type="number" min="1" max="100" value="${streak.ng}">
    <label>Niveau der KI-Sätze</label><select id="sLevel">${LEVELS.map(l=>`<option${l===lvl()?" selected":""}>${l}</option>`).join("")}</select>
    <label>Abfrage</label><select id="sDir"><option value="de-sv"${(user.dir||"de-sv")==="de-sv"?" selected":""}>Deutsch → Schwedisch</option><option value="sv-de"${user.dir==="sv-de"?" selected":""}>Schwedisch → Deutsch</option><option value="mix"${user.dir==="mix"?" selected":""}>Gemischt</option></select>
@@ -1307,7 +1381,7 @@ function settings(){
   $("sSave").onclick=()=>{saveVoice();LS.set("as-key",$("sKey").value.trim());
     const nm=$("sName").value.trim(),lv=$("sLevel").value,dr=$("sDir").value,ow=$("sOwn").checked;
     if(nm!==(user.name||"")||lv!==user.level||dr!==(user.dir||"de-sv")||ow!==!!user.onlyOwn){user.name=nm;user.level=lv;user.dir=dr;user.onlyOwn=ow;saveUser();if(LS.get("as-remon",false))reminderSave()}
-    if(LS.get("as-remon",false)&&$("sRemT").value!==LS.get("as-remtime",""))reminderSave();const v=parseInt($("sGoal").value,10);if(v>0){streak.ng=v;const t=streak.days[dkey(Date.now())];if(t&&!t.met&&dayDone())t.met=true;saveStreak()}closeSheet();renderHome()};
+    if(LS.get("as-remon",false)&&$("sRemT").value!==LS.get("as-remtime",""))reminderSave();const v=parseInt($("sGoal").value,10),gv=parseInt($("sDaily").value,10);if(v>0)streak.ng=v;if(gv>0){streak.goal=gv;const t=streak.days[dkey(Date.now())];if(t&&!t.met&&(t.n||0)>=gv)t.met=true}saveStreak();closeSheet();renderHome()};
   if($("sLoad"))$("sLoad").onclick=()=>{fileMode="data";$("fileIn").click()};
   $("sImport").onclick=()=>{fileMode="backup";$("fileIn").click()};
   $("syncBtn").onclick=syncButton;renderSync();
@@ -1425,7 +1499,7 @@ function syncReloadState(){
   user=Object.assign({cards:[],colls:[],edits:{},deleted:[],names:{}},LS.get("as-user",{}));
   prog=LS.get("as-prog",{});
   streak=Object.assign({goal:30,ng:10,days:{},best:0},LS.get("as-streak",{}));
-  const t=LS.get("as-theme","light");document.documentElement.dataset.theme=t;applyFW();$("themeBtn").textContent=t==="dark"?"☀️":"🌙"}
+  const t=LS.get("as-theme","light");document.documentElement.dataset.theme=t;applyFW();$("themeBtn").textContent=t==="dark"?"☀️":"🌙";setTimeout(()=>{migrateNotes();migrateForms()},100)}
 function syncRerender(){
   if(!$("vColl").classList.contains("hidden"))renderColl();
   else if(!$("vStats").classList.contains("hidden"))renderStats();
@@ -1559,6 +1633,40 @@ function voiceLabel(n,g){const short=n.replace(/^sv-SE-/,"");const q=/Chirp3-HD/
 function updSnd(){const b=$("sndBtn");if(b){b.textContent=SND()?"🔊":"🔇";b.style.opacity=SND()?1:.6}}
 $("sndBtn").onclick=()=>{LS.set("as-sound",!SND());updSnd();if(!SND())stopSpeech();toast(SND()?"Ton an":"Ton aus – Musik und Podcasts laufen weiter")};
 updSnd();
+// ---------- Eigene Karten an das neue Formenfeld anpassen ----------
+function migrateNotes(){let ch=0;
+  (user.cards||[]).forEach(c=>{if(c.note==="Aus deinem Text"){c.note="";ch=1}});
+  Object.values(user.edits||{}).forEach(e=>{if(e.note==="Aus deinem Text"){e.note="";ch=1}});
+  // Bearbeitungen von Buchkarten: alte Formenangaben verwerfen, wenn das Wort selbst nicht geändert wurde
+  const bm=new Map(base.map(c=>[c.id,c]));
+  Object.entries(user.edits||{}).forEach(([id,e])=>{const b=bm.get(id);if(!b)return;
+    if("info" in e&&oldForms(e)&&(!e.sv||e.sv===b.sv)&&/ – /.test(b.info||"")){delete e.info;ch=1}
+    if(e.typ==="Adj."&&b.typ==="Partizip"){delete e.typ;ch=1}});
+  if(ch)saveUser()}
+function oldForms(c){if(c.t==="w")return false;const i=String(c.info||"").trim();
+  if(["Präp.","Abkürzung"].includes(c.typ))return false;
+  if(["Adv.","Ausdruck"].includes(c.typ))return !!i&&!/ – /.test(i);
+  return !/ – /.test(i)}
+let migBusy=false;
+async function migrateForms(){const key=LS.get("as-key","");if(!key||migBusy||(user.formsV||0)>=2)return;
+  const todo=(user.cards||[]).filter(oldForms);if(!todo.length){user.formsV=2;saveUser();return}
+  migBusy=true;try{
+    for(let i=0;i<todo.length;i+=25){const part=todo.slice(i,i+25);
+      const prompt=`Du pflegst Lernkarten für Business-Schwedisch. Bestimme für jedes Wort die Formen neu und prüfe die Wortart.
+${FORMS_RULE}
+Ist ein als „Adj.“ gespeichertes Wort in Wahrheit ein Partizip (von einem Verb abgeleitet, z. B. berättigad, upptagen, försenad), setze "typ":"Partizip"; echte Adjektive (z. B. nöjd, likvid) bleiben „Adj.“. Sonst übernimm die Wortart unverändert.
+Antworte sofort, ohne lange nachzudenken. Antworte NUR mit einem JSON-Array in derselben Reihenfolge, ohne Erklärung und ohne Codeblock:
+[{"id":"u1","typ":"Subst.","info":"företaget – företag – företagen"}]
+Wörter:
+${part.map(c=>JSON.stringify({id:c.id,sv:c.sv,de:c.de,typ:c.typ||""})).join("\n")}`;
+      let res=null;try{res=await askJSON(key,prompt,true)}catch(e){break}
+      (res||[]).forEach(o=>{if(!o||!o.id)return;const c=user.cards.find(x=>x.id===o.id);if(!c)return;
+        if(typeof o.info==="string")c.info=o.info.trim();
+        if(o.typ==="Partizip"&&c.typ==="Adj.")c.typ="Partizip"});
+      saveUser()}
+    if(!(user.cards||[]).some(oldForms))user.formsV=2;saveUser();renderHome();
+  }finally{migBusy=false}}
+migrateNotes();setTimeout(migrateForms,6000);
 renderHome();renderSync();
 setInterval(()=>{if(!$("vHome").classList.contains("hidden")){const v=countdown();$("sCd").textContent=v.txt;$("sCd").className="cd "+v.cls}},60000);
 if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(()=>{})}
