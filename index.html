@@ -33,9 +33,21 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 #vLearn{padding-bottom:var(--kb,0px)}
 .hidden{display:none!important}
 .row{display:flex;align-items:center;gap:10px}
-.sheet-head{position:sticky;top:-18px;z-index:2;background:var(--surface);display:flex;align-items:center;justify-content:space-between;margin:-18px -18px 0;padding:18px 18px 6px}.sheet-head h2{margin:0}.xbtn{width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-size:1.1rem;line-height:1;flex:none}
+.sheet-head{position:sticky;top:-18px;z-index:2;background:var(--sheet,var(--surface));display:flex;align-items:center;justify-content:space-between;margin:-18px -18px 0;padding:18px 18px 6px}.sheet-head h2{margin:0}.xbtn{width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-size:1.1rem;line-height:1;flex:none}
 .rem{display:flex;align-items:center;gap:12px}.remtime{flex:none;width:116px;display:flex;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:14px;background:var(--surface);height:60px;transition:background .2s}.rem .remtime input#sRemT{margin:0;box-shadow:none;border:0;border-radius:0;-webkit-appearance:none;appearance:none;background:transparent;color:inherit;font:inherit;font-weight:400;font-size:1.25rem;padding:0;width:100%;text-align:center;min-width:0}#sRemT::-webkit-calendar-picker-indicator{display:none}#sRemT::-webkit-date-and-time-value{text-align:center}.rem.on .remtime{background:#CFF5D9;border-color:#8FE0A8;color:#14233A}.rem.on .remtime input#sRemT{font-weight:800}
 .sw{position:relative;flex:1;height:60px;border-radius:30px;border:1px solid var(--line);background:var(--surface);padding:0;touch-action:pan-y;transition:background .25s}.sw::after{content:"";position:absolute;top:5px;left:5px;width:48px;height:48px;border-radius:50%;background:var(--blue);box-shadow:0 2px 6px rgba(0,0,0,.3);transition:left .25s}.rem.on .sw{background:#8FE0A8;border-color:#8FE0A8}.rem.on .sw::after{left:calc(100% - 53px);background:#FFFFFF}
+html[data-fw]{background:var(--base)}html[data-fw] body{background:transparent;min-height:100vh}
+html[data-fw] body::before{content:"";position:fixed;inset:0;z-index:-1;background:var(--grad);pointer-events:none}
+html[data-fw] .card,html[data-fw] .tile,html[data-fw] .list,html[data-fw] .statbox,html[data-fw] .icon-btn,html[data-fw] .secondary,html[data-fw] .rate button,html[data-fw] .empty,html[data-fw] .streak{-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.sleft{display:flex;align-items:center;gap:4px;min-width:0}.bk{background:none;border:0;font-size:1.7rem;line-height:1;padding:0 8px 0 0;color:var(--ink)}
+.smenu{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--field,var(--bg));margin-top:12px}
+.sitem{width:100%;display:flex;align-items:center;gap:12px;min-height:54px;padding:0 14px;border:0;border-top:1px solid var(--line);background:none;color:var(--ink);font-weight:600;text-align:left}
+.sitem:first-child{border-top:0}.sitem .e{width:28px;text-align:center;font-size:1.15rem}.sitem .v{margin-left:auto;font-weight:400;color:var(--muted);font-size:.9rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:45%}.sitem .c{color:var(--muted);font-size:1.2rem}
+.fwrow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 8px;margin-top:6px}
+.fws{display:flex;flex-direction:column;align-items:center;gap:5px;background:none;border:0;padding:4px 0;color:var(--ink)}
+.fws i{width:54px;height:54px;border-radius:50%;display:block;position:relative;box-shadow:inset 0 0 0 1px rgba(127,127,127,.35)}
+.fws.on i{outline:3px solid var(--blue);outline-offset:3px}.fws.on i::after{content:"✓";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:1.2rem;text-shadow:0 1px 3px rgba(0,0,0,.6)}
+.fws b{font-size:.8rem;font-weight:600}
 .icon-btn{width:42px;height:42px;border-radius:50%;border:1px solid var(--line);background:var(--surface);font-size:1.15rem;flex:none}
 h1{font-size:1.8rem;font-weight:800;letter-spacing:-.02em;margin:6px 0}
 h2{font-size:1.2rem;font-weight:700;margin:0}
@@ -96,7 +108,7 @@ h2{font-size:1.2rem;font-weight:700;margin:0}
 .lemma small{font-weight:500;color:var(--muted);font-size:.85rem;margin-left:6px}
 .old{display:inline-block;font-size:.75rem;color:var(--warn);border:1px solid var(--warn);border-radius:8px;padding:1px 6px;margin-left:6px;vertical-align:middle}
 .sv{font-size:1.22rem;line-height:1.7;margin:20px 0 8px}
-.gap{font:inherit;font-weight:700;padding:2px 8px;border:2px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);text-align:center;max-width:100%}
+.gap{font:inherit;font-weight:700;padding:2px 8px;border:2px solid var(--line);border-radius:10px;background:var(--field,var(--bg));color:var(--ink);text-align:center;max-width:100%}
 .solo{width:100%;margin:18px 0 6px;font-size:1.15rem;padding:10px}
 textarea.solo{min-height:84px;text-align:left;resize:vertical;font-weight:600}
 .fill{font-weight:800;padding:0 4px;border-radius:6px}
@@ -117,7 +129,7 @@ textarea.solo{min-height:84px;text-align:left;resize:vertical;font-weight:600}
 .msg.ok{color:var(--ok)}.msg.bad{color:var(--bad)}.msg.warn{color:var(--warn)}
 .src{color:var(--muted);font-size:.8rem;margin-top:6px}
 .tools{display:flex;justify-content:center;gap:10px;margin-top:14px}
-.tool{border:1px solid var(--line);background:var(--bg);border-radius:20px;padding:8px 14px;font-size:.9rem;font-weight:600}
+.tool{border:1px solid var(--line);background:var(--field,var(--bg));border-radius:20px;padding:8px 14px;font-size:.9rem;font-weight:600}
 .actions{margin-top:14px}
 .rate{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
 .rate button{border-radius:18px;padding:14px 6px;font-weight:700;border:1px solid var(--line);background:var(--surface)}
@@ -133,7 +145,7 @@ textarea.solo{min-height:84px;text-align:left;resize:vertical;font-weight:600}
 /* Tastatur offen: Lernansicht passt genau in den sichtbaren Bereich über der Tastatur */
 body.kbopen .incard{display:none}
 body.kbopen #kbBar{display:flex}
-body.kbopen #vLearn{position:fixed;left:0;right:0;top:var(--vvtop,0px);height:var(--vvh,100%);z-index:40;background:var(--bg);display:flex;flex-direction:column;
+body.kbopen #vLearn{position:fixed;left:0;right:0;top:var(--vvtop,0px);height:var(--vvh,100%);z-index:40;background:var(--grad,var(--bg));display:flex;flex-direction:column;
   padding:8px max(12px,env(safe-area-inset-right,0px)) 0 max(12px,env(safe-area-inset-left,0px));box-sizing:border-box}
 body.kbopen #vLearn>.row{margin-bottom:8px!important}
 body.kbopen #card{flex:1 1 auto;min-height:0;overflow-y:auto;padding:10px 14px;border-radius:18px}
@@ -149,9 +161,9 @@ body.kbopen .msg{margin-top:4px}
 .done b{display:block;font-size:1.4rem;margin-bottom:8px}
 /* Sheet */
 .sheet-bg{position:fixed;left:0;right:0;top:var(--vvtop,0px);height:var(--vvh,100%);background:rgba(0,0,0,.45);z-index:20;display:flex;align-items:flex-end;justify-content:center}
-.sheet{background:var(--surface);color:var(--ink);width:100%;max-width:540px;max-height:92%;overflow:auto;border-radius:22px 22px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom,0px))}
+.sheet{background:var(--sheet,var(--surface));color:var(--ink);width:100%;max-width:540px;max-height:92%;overflow:auto;border-radius:22px 22px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom,0px))}
 .sheet label{display:block;font-size:.85rem;font-weight:600;color:var(--muted);margin:12px 0 4px}
-.sheet input,.sheet textarea,.sheet select{width:100%;font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink)}
+.sheet input,.sheet textarea,.sheet select{width:100%;font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--field,var(--bg));color:var(--ink)}
 .sheet textarea{min-height:64px;resize:vertical}
 .sheet .btns{display:flex;gap:10px;margin-top:18px}
 .sheet .btns button{flex:1}
@@ -180,7 +192,7 @@ table.st{width:100%;border-collapse:collapse;font-size:.9rem}table.st td,table.s
 .tw{cursor:pointer;text-decoration:underline dotted;text-decoration-color:var(--muted);text-underline-offset:4px;border-radius:4px}
 .tw:active,.tw-on{background:var(--blue-soft)}
 .stepttl{font-weight:800;font-size:.95rem;margin:18px 0 8px}
-.seg{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:4px}
+.seg{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;background:var(--field,var(--bg));border:1px solid var(--line);border-radius:14px;padding:4px}
 .seg button{border:0;background:none;border-radius:10px;padding:8px 4px;font-size:1.2rem;display:flex;flex-direction:column;align-items:center;gap:2px}
 .seg button span{font-size:.78rem;font-weight:700}
 .seg button.on{background:var(--surface);box-shadow:0 1px 4px rgba(0,0,0,.12);color:var(--blue)}
@@ -289,7 +301,7 @@ function renderWeek(){const w=$("sWeek");if(!w)return;
   const keys=Object.keys(streak.days).sort(),first=keys.find(k=>(streak.days[k]||{}).n>0||(streak.days[k]||{}).met)||tk;
   let h="";for(let i=0;i<7;i++){const d=new Date(tk+"T12:00:00Z");d.setUTCDate(d.getUTCDate()+i-wd);const k=d.toISOString().slice(0,10);
     const met=!!(streak.days[k]||{}).met;let cls="",sym="";
-    if(met){cls="star";sym="★"}else if(k<tk&&k>=first){cls="miss";sym="✕"}
+    if(met){cls="star";sym="★"}else if(k<tk&&k>=first){cls="miss";sym='<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" fill="none"/></svg>'}
     if(k===tk)cls+=" today";
     h+=`<span class="dot ${cls}">${sym}</span>`}
   w.innerHTML=h}
@@ -493,12 +505,12 @@ async function genSentence(key,word,de,topic){
 Lernwort: "${word}"${de?` (deutsche Bedeutung: ${de})`:""}. Ist das Wort deutsch, nimm die gängigste schwedische Entsprechung. Ist es falsch geschrieben, nimm die korrekte Schreibweise. Antworte sofort, ohne lange nachzudenken.
 Bestimme Grundform (bei Substantiven mit en/ett davor), Wortart, Pluralendung bzw. Konjugationsgruppe (1–4 wie in schwedischen Lehrbüchern) und eine kurze deutsche Bedeutung.
 Schreibe EINEN natürlichen, idiomatischen schwedischen Beispielsatz aus dem Arbeitsleben${topic?` (Thema der Sammlung: ${topic})`:""}, ${lvlRule()} Markiere das Lernwort in genau der Form, in der es im Satz steht, genau einmal mit geschweiften Klammern.
-Variiere den Satzanfang: Der Satz soll nicht automatisch mit „Vi“ beginnen. Wechsle Subjekt und Satzbau ab, z. B. Ich-Form, eine Person (chefen, kunden, kollegan, HR-avdelningen, en namngiven person), eine Frage, eine Zeit- oder Ortsangabe am Anfang („I morgon …“, „På mötet …“, „När avtalet är klart …“). „Vi“ ist erlaubt, aber nur gelegentlich. Situation für diesen Satz: ${pickSit()}.
+Vorgaben für diesen Satz, halte dich genau daran: ${varyLine()}
 Übersetze den Satz in natürliches Deutsch und setze die Entsprechung des Lernworts samt Artikel in **doppelte Sternchen**.
 Antworte NUR mit JSON, ohne Erklärung und ohne Codeblock:
 {"sv":"ett företag","de":"Unternehmen","typ":"Subst.","info":"-","s":"Hon har arbetat på samma {företag} i tio år.","d":"Sie arbeitet seit zehn Jahren in **demselben Unternehmen**."}
 "typ" ist eines von: Subst., Verb, Partikelverb, Adj., Adv., Ausdruck, Verbausdruck.`;
-  return askJSON(key,prompt);
+  const o=await askJSON(key,prompt);rememberStart(o.s);return o;
 }
 async function askJSON(key,prompt,list){
   let last="",tries=0,noThink=true;
@@ -539,15 +551,24 @@ Antworte NUR mit JSON, ohne Erklärung und ohne Codeblock:
 }
 const SITS=["eine E-Mail an einen Kunden","ein Teammeeting","ein Telefonat mit einem Lieferanten","ein Gespräch zwischen Chefin und Mitarbeiter","eine Verhandlung","ein Bewerbungsgespräch","eine Präsentation vor der Geschäftsleitung","ein Gespräch in der Kaffeeküche","ein Projekt-Update","ein Gespräch mit der HR-Abteilung","eine Notiz im Protokoll","eine Frage an eine Kollegin"];
 const pickSit=()=>SITS[Math.floor(Math.random()*SITS.length)];
-function cardRules(){return `Schreibe für jedes Wort EINEN natürlichen, idiomatischen schwedischen Beispielsatz aus dem Arbeitsleben, ${lvlRule()} Variiere die Satzanfänge über alle Sätze hinweg: Keine zwei Sätze sollen gleich beginnen, und höchstens etwa jeder fünfte Satz darf mit „Vi“ anfangen. Wechsle Subjekt, Satzbau und Situation ab (Ich-Form, Chefin, Kunde, Kollege, Frage, Nebensatz oder Zeitangabe am Anfang; E-Mail, Meeting, Telefonat, Verhandlung). Markiere das Lernwort in genau der Form, in der es im Satz steht, genau einmal mit geschweiften Klammern. Übersetze den Satz in natürliches Deutsch und setze die Entsprechung des Lernworts samt Artikel in **doppelte Sternchen**. Antworte sofort, ohne lange nachzudenken.`}
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const NAMES=["Anna","Erik","Sara","Johan","Lina","Ahmed","Maria","Oskar","Fatima","Lars","Elin","Mikael","Sofia","Jonas","Karin","Ali"];
+const WHO=()=>pick(["ich (jag)","du (du)","man (man)","eine Person mit dem Vornamen "+pick(NAMES),"zwei Personen mit den Vornamen "+pick(NAMES)+" und "+pick(NAMES),"das Team","die Abteilung (z. B. ekonomi, IT, marknad, inköp, lager)","eine Lieferantin","ein Praktikant","die neue Kollegin","der Vorstand","eine Behörde (z. B. Skatteverket, Arbetsförmedlingen)","ein unpersönliches „det“ oder „det finns“","eine Sache als Subjekt (z. B. rapporten, systemet, leveransen, mötet, budgeten)"]);
+const FORM=()=>pick(["Aussagesatz, beginnt mit dem Subjekt","Aussagesatz, beginnt mit einer Zeitangabe (z. B. I morgon, Efter lunch, Nästa vecka, I fredags)","Aussagesatz, beginnt mit einer Ortsangabe (z. B. På kontoret, I Göteborg, På mässan)","Frage mit Fragewort (Varför, När, Hur, Vem, Var, Vilken)","Ja/Nein-Frage, die NICHT mit „Kan“ beginnt (z. B. Har, Ska, Behöver, Vet, Hinner)","höfliche Bitte oder Aufforderung (Imperativ)","Satz mit Nebensatz am Anfang (Om …, När …, Eftersom …, Innan …)","kurze Antwort oder Reaktion in einem Gespräch"]);
+const SITS2=["eine E-Mail","ein Chat in Teams oder Slack","ein Teammeeting","ein Telefonat","eine Dienstreise","eine Messe","ein Kundenbesuch","eine Rechnung oder Bestellung","die Urlaubsplanung","der erste Arbeitstag","eine Fika-Pause","ein Bewerbungsgespräch","eine Verhandlung","ein Workshop","eine Präsentation","ein Problem mit der IT","ein Lieferverzug","ein Jahresgespräch","eine Weihnachtsfeier","Homeoffice","eine Umstrukturierung","ein Budget- oder Zahlengespräch"];
+function varyLine0(){return `wer: ${WHO()}; Form: ${FORM()}; Situation: ${pick(SITS2)}`}
+function lastStarts(){return LS.get("as-starts",[])}
+function rememberStart(s){if(!s)return;const w=String(s).replace(/[{}]/g,"").trim().split(/\s+/).slice(0,2).join(" ").replace(/[,.!?]+$/,"");if(!w)return;const a=lastStarts().filter(x=>x.toLowerCase()!==w.toLowerCase());a.unshift(w);LS.set("as-starts",a.slice(0,20))}
+function varyLine(){const ls=lastStarts();return `Wer handelt oder spricht: ${WHO()}. Satzform: ${FORM()}. Situation: ${pick(SITS2)}.${ls.length?` Beginne den Satz NICHT mit diesen zuletzt verwendeten Anfängen: ${ls.map(x=>"„"+x+"“").join(", ")}.`:""} Vermeide außerdem die abgegriffenen Anfänge „Chefen“, „Kunden“, „Kan jag“, „Kan du“ und „Vi“, sofern die Vorgabe sie nicht verlangt.`}
+function cardRules(n){return `Schreibe für jedes Wort EINEN natürlichen, idiomatischen schwedischen Beispielsatz aus dem Arbeitsleben, ${lvlRule()} Keine zwei Sätze dürfen gleich beginnen. Halte dich bei jedem Wort genau an die Vorgaben in eckigen Klammern (wer handelt, Satzform, Situation). Markiere das Lernwort in genau der Form, in der es im Satz steht, genau einmal mit geschweiften Klammern. Übersetze den Satz in natürliches Deutsch und setze die Entsprechung des Lernworts samt Artikel in **doppelte Sternchen**. Antworte sofort, ohne lange nachzudenken.`+(n?"\nVorgaben für die Sätze, der Reihe nach (ein Satz pro Zeile):\n"+Array.from({length:n},(_,k)=>(k+1)+". "+varyLine0()).join("\n")+(lastStarts().length?"\nBeginne keinen Satz mit: "+lastStarts().map(x=>"„"+x+"“").join(", ")+".":""):"")}
 async function genBatch(key,items,topic){
   const prompt=`Du erstellst Lernkarten für einen deutschsprachigen Erwachsenen, der Business-Schwedisch auf Niveau ${lvl()} lernt${topic?` (Thema: ${topic})`:""}.
 ${cardRules()}
 Antworte NUR mit einem JSON-Array in derselben Reihenfolge, ein Objekt pro Wort, ohne Erklärung und ohne Codeblock:
 [{"s":"Hon har arbetat på samma {företag} i tio år.","d":"Sie arbeitet seit zehn Jahren in **demselben Unternehmen**."}]
 Wörter:
-${items.map((c,i)=>`${i+1}. ${c.sv} – ${c.de}`).join("\n")}`;
-  return askJSON(key,prompt,true);
+${items.map((c,i)=>`${i+1}. ${c.sv} – ${c.de} [${varyLine0()}]`).join("\n")}${lastStarts().length?`\nBeginne keinen Satz mit diesen zuletzt verwendeten Anfängen: ${lastStarts().map(x=>"„"+x+"“").join(", ")}. Vermeide außerdem „Chefen“, „Kunden“, „Kan jag“, „Kan du“ und „Vi“ als Anfang, sofern die Vorgabe sie nicht verlangt.`:""}`;
+  const res=await askJSON(key,prompt,true);(res||[]).forEach(o=>o&&rememberStart(o.s));return res;
 }
 async function fillSentences(colId){
   const key=LS.get("as-key","");if(!key){alert("Bitte zuerst unter ⚙︎ deinen API-Schlüssel eintragen.");return}
@@ -571,10 +592,10 @@ async function suggestWords(key,topic,count){
 Schlage ${count} verschiedene (keines doppelt) nützliche, gebräuchliche schwedische Wörter oder feste Wendungen zum Thema „${topic}“ vor, die im schwedischen Berufsalltag wirklich verwendet werden. Nur echte, gängige Wörter, nichts Erfundenes, keine veralteten Begriffe.
 Diese Wörter kennt der Lernende schon, schlage KEINES davon vor: ${known}
 Gib für jedes Wort Grundform (bei Substantiven mit en/ett davor), kurze deutsche Bedeutung, Wortart (eines von: Subst., Verb, Partikelverb, Adj., Adv., Ausdruck, Verbausdruck) und Pluralendung bzw. Konjugationsgruppe (1–4) an.
-${cardRules()}
+${cardRules(count)}
 Antworte NUR mit einem JSON-Array, ohne Erklärung und ohne Codeblock:
 [{"sv":"en introduktion","de":"Einarbeitung, Onboarding","typ":"Subst.","info":"-er","s":"Alla nyanställda får en {introduktion} under första veckan.","d":"Alle neuen Mitarbeitenden bekommen in der ersten Woche **eine Einarbeitung**."}]`;
-  return askJSON(key,prompt,true);
+  const res=await askJSON(key,prompt,true);(res||[]).forEach(o=>o&&rememberStart(o.s));return res;
 }
 async function askText(key,content,opts){
   opts=opts||{};let last="";
@@ -1208,24 +1229,37 @@ function remUI(on){const x=$("sRemBox"),s=$("sRem");if(x)x.classList.toggle("on"
 function remRestore(d){if(!d||typeof d.on!=="boolean")return;LS.set("as-remon",d.on);if(d.time)LS.set("as-remtime",d.time);if(d.token&&!LS.get("as-remtok",""))LS.set("as-remtok",d.token);const i=$("sRemT"),b=$("sRem"),m=$("sRemMsg");if(i&&d.time&&document.activeElement!==i)i.value=d.time;remUI(d.on)}
 function remTzCheck(){if(LS.get("as-remon",false)&&syncUser&&LS.get("as-remtz","")!==curTz())reminderWrite(true).catch(()=>{})}
 function settings(){
-  sheet(`<div class="sheet-head"><h2>Einstellungen</h2><button class="xbtn" id="sClose" aria-label="Schließen">✕</button></div>
+  sheet(`<div class="sheet-head"><div class="sleft"><button class="bk hidden" id="sBack" aria-label="Zurück">‹</button><h2 id="sTitle">Einstellungen</h2></div><button class="xbtn" id="sClose" aria-label="Schließen">✕</button></div>
+<div class="smenu" id="sMenu">${[["profil","👤","Profil"],["lernen","📚","Lernen"],["erinn","⏰","Tägliche Erinnerung"],["farbe","🎨","Farbwelt"],["ton","🔊","Ton & Stimme"],["karten","🗂️","Karten"],["konto","☁️","Sync & Sicherung"]].map(([id,e,n])=>`<button class="sitem" data-go="${id}"><span class="e">${e}</span>${n}<span class="v" id="sv-${id}"></span><span class="c">›</span></button>`).join("")}</div>
+<div class="spg hidden" data-pg="profil">
    <label>Dein Name</label><input id="sName" type="text" autocomplete="given-name" value="${esc(user.name||"")}" placeholder="Vorname">
+</div>
+<div class="spg hidden" data-pg="lernen">
    <label>Neue Wörter pro Tag</label><input id="sGoal" type="number" min="1" max="100" value="${streak.ng}">
    <label>Niveau der KI-Sätze</label><select id="sLevel">${LEVELS.map(l=>`<option${l===lvl()?" selected":""}>${l}</option>`).join("")}</select>
    <label>Abfrage</label><select id="sDir"><option value="de-sv"${(user.dir||"de-sv")==="de-sv"?" selected":""}>Deutsch → Schwedisch</option><option value="sv-de"${user.dir==="sv-de"?" selected":""}>Schwedisch → Deutsch</option><option value="mix"${user.dir==="mix"?" selected":""}>Gemischt</option></select>
    <label class="item" style="cursor:pointer;margin:10px 0 0;border:1px solid var(--line);border-radius:12px;color:var(--ink);font-weight:400"><input type="checkbox" id="sOwn" style="width:auto" ${user.onlyOwn?"checked":""}> Nur eigene Sammlungen lernen</label>
-   <label>Tägliche Erinnerung</label><div class="rem${LS.get("as-remon",false)?" on":""}" id="sRemBox"><div class="remtime"><input id="sRemT" type="time" value="${esc(LS.get("as-remtime","19:00"))}"></div><button class="sw" id="sRem" role="switch" aria-checked="${LS.get("as-remon",false)}" aria-label="Tägliche Erinnerung"></button></div><div class="msg" id="sRemMsg"></div>
-   <label>Karten</label>
-   ${EMBEDDED?"":'<button class="secondary" id="sLoad" style="width:100%">Karten laden (Datei)</button>'}
-   <a class="secondary btnlink" href="https://claude.ai/artifact/3pAhjix3ocXyFfxuupeEUY" target="_blank" rel="noopener" style="display:block;text-align:center;width:100%;margin-top:8px;text-decoration:none">Kartenwerkstatt öffnen ↗</a>
-   <button class="secondary" id="sWerk" style="width:100%;margin-top:8px">Werkstatt-Karten importieren</button>
-   <label>Ton</label>
+</div>
+<div class="spg hidden" data-pg="erinn">
+   <div class="rem${LS.get("as-remon",false)?" on":""}" id="sRemBox"><div class="remtime"><input id="sRemT" type="time" value="${esc(LS.get("as-remtime","19:00"))}"></div><button class="sw" id="sRem" role="switch" aria-checked="${LS.get("as-remon",false)}" aria-label="Tägliche Erinnerung"></button></div><div class="msg" id="sRemMsg"></div>
+</div>
+<div class="spg hidden" data-pg="farbe">
+<label>🌙 Dunkel</label><div class="fwrow" id="fwDark"></div><label>☀️ Hell</label><div class="fwrow" id="fwLight"></div>
+</div>
+<div class="spg hidden" data-pg="ton">
    <label class="item" style="cursor:pointer;margin:0;border:1px solid var(--line);border-radius:12px;color:var(--ink);font-weight:400"><input type="checkbox" id="sSnd" style="width:auto" ${SND()?"checked":""}> Klänge und automatisches Vorlesen</label>
    <label>Vorlesestimme</label>
    <input id="sTts" type="password" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Google-Cloud-Schlüssel (AIza…)" value="${esc(LS.get("as-ttskey",""))}" style="margin-top:8px">
    <select id="sVoice" style="margin-top:8px"><option value="alt"${curVoice()==="alt"?" selected":""}>Abwechselnd</option>${VOICES.map(([n,l])=>`<option value="${n}"${n===curVoice()?" selected":""}>${l}</option>`).join("")}</select>
    <button class="secondary" id="sVoiceTry" style="width:100%;margin-top:8px">▶ Hörprobe</button>
    <div class="msg" id="sVoiceMsg"></div>
+</div>
+<div class="spg hidden" data-pg="karten">
+   ${EMBEDDED?"":'<button class="secondary" id="sLoad" style="width:100%">Karten laden (Datei)</button>'}
+   <a class="secondary btnlink" href="https://claude.ai/artifact/3pAhjix3ocXyFfxuupeEUY" target="_blank" rel="noopener" style="display:block;text-align:center;width:100%;margin-top:8px;text-decoration:none">Kartenwerkstatt öffnen ↗</a>
+   <button class="secondary" id="sWerk" style="width:100%;margin-top:8px">Werkstatt-Karten importieren</button>
+</div>
+<div class="spg hidden" data-pg="konto">
    <label>Anthropic-API-Schlüssel</label><input id="sKey" type="password" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="sk-ant-…" value="${esc(LS.get("as-key",""))}">
    <label>Synchronisierung (iPhone ↔ Computer)</label><div class="muted small" id="syncStatus" style="line-height:1.5"></div>
    <button class="secondary" id="syncBtn" style="width:100%;margin-top:8px">Anmelden</button>
@@ -1234,7 +1268,8 @@ function settings(){
    <button class="secondary" id="sImport" style="width:100%;margin-top:10px">Sicherung wiederherstellen</button>
    <label>Neustart</label>
    <button class="danger" id="sReset" style="width:100%">Lernfortschritt auf null setzen</button>
-   <div class="btns"><button class="primary" id="sSave">Fertig</button></div>`);
+</div>
+   <div class="btns hidden"><button class="primary" id="sSave">Fertig</button></div>`);
   const saveVoice=()=>{LS.set("as-ttskey",$("sTts").value.trim());LS.set("as-ttsvoice",$("sVoice").value)};
   $("sSnd").onchange=()=>{LS.set("as-sound",$("sSnd").checked);updSnd();if(!$("sSnd").checked)stopSpeech()};
   $("sVoice").onchange=saveVoice;
@@ -1261,6 +1296,19 @@ function settings(){
   if($("sLoad"))$("sLoad").onclick=()=>{fileMode="data";$("fileIn").click()};
   $("sImport").onclick=()=>{fileMode="backup";$("fileIn").click()};
   $("syncBtn").onclick=syncButton;renderSync();
+  const TT={profil:"Profil",lernen:"Lernen",erinn:"Tägliche Erinnerung",farbe:"Farbwelt",ton:"Ton & Stimme",karten:"Karten",konto:"Sync & Sicherung"};
+  const fwRows=()=>{const sel=fwSel(),m=curMode();[["dark","fwDark"],["light","fwLight"]].forEach(([k,el])=>{const r=$(el);if(!r)return;r.style.opacity=k===m?"1":".5";
+    r.innerHTML=FW[k].map(f=>`<button class="fws${sel[k]===f.id?" on":""}" data-fwk="${k}" data-fwid="${f.id}" aria-pressed="${sel[k]===f.id}"><i style="background:${f.g}"></i><b>${f.n}</b></button>`).join("")})};
+  const menuVals=()=>{const set=(id,v)=>{const x=$("sv-"+id);if(x)x.textContent=v};const m=curMode();
+    set("profil",$("sName").value.trim());set("erinn",LS.get("as-remon",false)?($("sRemT").value||LS.get("as-remtime","")):"Aus");
+    set("farbe",(FW[m].find(f=>f.id===fwSel()[m])||FW[m][0]).n)};
+  const go=id=>{document.querySelectorAll("#sheetRoot .spg").forEach(p=>p.classList.toggle("hidden",p.dataset.pg!==id));
+    $("sMenu").classList.toggle("hidden",!!id);$("sBack").classList.toggle("hidden",!id);$("sTitle").textContent=id?TT[id]:"Einstellungen";
+    if(id==="farbe")fwRows();menuVals();const sh=document.querySelector("#sheetRoot .sheet");if(sh)sh.scrollTop=0};
+  $("sMenu").onclick=e=>{const b=e.target.closest("[data-go]");if(b)go(b.dataset.go)};
+  $("sBack").onclick=()=>go("");
+  $("fwDark").parentNode.addEventListener("click",e=>{const b=e.target.closest(".fws");if(!b)return;const s=fwSel();s[b.dataset.fwk]=b.dataset.fwid;LS.set("as-fw",s);setTheme(b.dataset.fwk);fwRows();menuVals()});
+  go("");
   $("sWerk").onclick=()=>{fileMode="werkstatt";$("fileIn").click()};
   $("sExport").onclick=()=>{const blob=new Blob([JSON.stringify({backup:1,user,prog,streak})],{type:"application/json"});
     const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="affarssvenska-sicherung-"+dkey(Date.now())+".json";document.body.appendChild(a);a.click();a.remove()};
@@ -1278,7 +1326,30 @@ $("fileIn").onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new File
   r.readAsText(f);e.target.value=""};
 
 // ---------- Verdrahtung ----------
-function setTheme(t){document.documentElement.dataset.theme=t;$("themeBtn").textContent=t==="dark"?"☀️":"🌙";LS.set("as-theme",t)}
+const FW={dark:[
+ {id:"std",n:"Standard",g:"#0F1A2B"},
+ {id:"norrsken",n:"Norrsken",g:"linear-gradient(165deg,#0F0C29 0%,#2B1D5C 35%,#3C68AE 70%,#2E9C80 100%)",base:"#0F0C29",sheet:"#1E1A45"},
+ {id:"fjord",n:"Fjord",g:"linear-gradient(180deg,#041821 0%,#0E3F4E 50%,#3A8C9A 100%)",base:"#041821",sheet:"#0B3340"},
+ {id:"lingon",n:"Lingon",g:"linear-gradient(180deg,#180A16 0%,#4A1730 55%,#9A3E50 100%)",base:"#180A16",sheet:"#3A1428"},
+ {id:"sol",n:"Solnedgång",g:"linear-gradient(170deg,#1B1035 0%,#5B2A6E 40%,#C2566A 75%,#F0A35E 100%)",base:"#1B1035",sheet:"#3A1F4F"},
+ {id:"skog",n:"Granskog",g:"linear-gradient(180deg,#0B1A12 0%,#1F4A35 55%,#5E8C61 100%)",base:"#0B1A12",sheet:"#16352A"}],
+light:[
+ {id:"std",n:"Standard",g:"#F3F6FA"},
+ {id:"mids",n:"Midsommar",g:"linear-gradient(165deg,#FDE8D8 0%,#F7C9D4 45%,#D9C8F0 100%)",base:"#FDE8D8",sheet:"#FDF1EC",ink:"#3A2440"},
+ {id:"dis",n:"Morgondis",g:"linear-gradient(170deg,#E6F0FA 0%,#D6EEE8 50%,#F6F1E4 100%)",base:"#E6F0FA",sheet:"#F1F7FA",ink:"#16323A"},
+ {id:"sand",n:"Sand",g:"linear-gradient(175deg,#F3ECE2 0%,#E4D2BE 50%,#C9B39A 100%)",base:"#F3ECE2",sheet:"#F7F1E9",ink:"#3B2C1E"},
+ {id:"lav",n:"Lavendel",g:"linear-gradient(165deg,#EEE8FB 0%,#DCD6F7 45%,#CFE0F7 100%)",base:"#EEE8FB",sheet:"#F4F1FC",ink:"#2E2654"},
+ {id:"hjort",n:"Hjortron",g:"linear-gradient(170deg,#FFF3DC 0%,#FDDDB8 50%,#F8C9A0 100%)",base:"#FFF3DC",sheet:"#FFF7EA",ink:"#4A2A12"}]};
+const FW_PROPS=["--grad","--base","--bg","--surface","--sheet","--field","--ink","--muted","--line","--blue","--on-blue","--blue-soft","--streak-bg","--streak-ink","--streak-dot"];
+const fwSel=()=>Object.assign({dark:"std",light:"std"},LS.get("as-fw",{}));
+const curMode=()=>document.documentElement.dataset.theme==="dark"?"dark":"light";
+function applyFW(){const r=document.documentElement,m=curMode(),f=FW[m].find(x=>x.id===fwSel()[m]);
+  FW_PROPS.forEach(k=>r.style.removeProperty(k));delete r.dataset.fw;
+  if(!f||f.id==="std")return;r.dataset.fw=f.id;
+  const v=m==="dark"?{"--grad":f.g,"--base":f.base,"--bg":f.base,"--surface":"rgba(255,255,255,.10)","--sheet":f.sheet,"--field":"rgba(0,0,0,.25)","--ink":"#F5EFE6","--muted":"rgba(245,239,230,.72)","--line":"rgba(255,255,255,.16)","--blue":"#F5EFE6","--on-blue":f.sheet,"--blue-soft":"rgba(255,255,255,.16)","--streak-bg":"rgba(255,255,255,.12)","--streak-ink":"#FFFFFF","--streak-dot":"#F5EFE6"}
+    :{"--grad":f.g,"--base":f.base,"--bg":f.base,"--surface":"rgba(255,255,255,.55)","--sheet":f.sheet,"--field":"rgba(255,255,255,.78)","--ink":f.ink,"--muted":f.ink+"BB","--line":"rgba(0,0,0,.10)","--blue":f.ink,"--on-blue":"#FFFFFF","--blue-soft":"rgba(255,255,255,.6)","--streak-bg":"rgba(255,255,255,.5)","--streak-ink":f.ink,"--streak-dot":f.ink};
+  for(const k in v)r.style.setProperty(k,v[k])}
+function setTheme(t){document.documentElement.dataset.theme=t;applyFW();$("themeBtn").textContent=t==="dark"?"☀️":"🌙";LS.set("as-theme",t)}
 setTheme(LS.get("as-theme","light"));
 $("themeBtn").onclick=()=>setTheme(document.documentElement.dataset.theme==="dark"?"light":"dark");
 $("setBtn").onclick=settings;
@@ -1315,7 +1386,7 @@ $("statBack").onclick=()=>{show("vHome");renderHome()};
 $("rYes").onclick=()=>rate("yes");$("rNo").onclick=()=>rate("no");$("rNever").onclick=()=>rate("never");
 // ---------- Synchronisierung über Firebase ----------
 const FB_CONFIG={apiKey:"AIzaSyBGIuC3Iwpu7Va6So-64If150rSXuBQ7gQ",authDomain:"schwedisch-grammatik.firebaseapp.com",projectId:"schwedisch-grammatik",storageBucket:"schwedisch-grammatik.firebasestorage.app",messagingSenderId:"291718040966",appId:"1:291718040966:web:ff9e0daa24792cd85f3007"};
-const SYNC_KEYS=["as-data","as-user","as-prog","as-streak","as-theme"];
+const SYNC_KEYS=["as-data","as-user","as-prog","as-streak","as-theme","as-fw"];
 let syncMeta=LS.get("as-sync-meta",{}),syncDev=LS.get("as-sync-dev","");
 if(!syncDev){syncDev=Math.random().toString(36).slice(2,10);LS.set("as-sync-dev",syncDev)}
 let syncUser=null,syncDb=null,syncAuth=null,syncPending=new Set(),syncTimer=null,syncApplying=false,syncLast=0,syncErr="",syncBusy="",syncUnsub=null,syncIncoming={};
@@ -1338,7 +1409,7 @@ function syncReloadState(){
   user=Object.assign({cards:[],colls:[],edits:{},deleted:[],names:{}},LS.get("as-user",{}));
   prog=LS.get("as-prog",{});
   streak=Object.assign({goal:30,ng:10,days:{},best:0},LS.get("as-streak",{}));
-  const t=LS.get("as-theme","light");document.documentElement.dataset.theme=t;$("themeBtn").textContent=t==="dark"?"☀️":"🌙"}
+  const t=LS.get("as-theme","light");document.documentElement.dataset.theme=t;applyFW();$("themeBtn").textContent=t==="dark"?"☀️":"🌙"}
 function syncRerender(){
   if(!$("vColl").classList.contains("hidden"))renderColl();
   else if(!$("vStats").classList.contains("hidden"))renderStats();
