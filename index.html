@@ -49,6 +49,7 @@ html[data-fw] .card,html[data-fw] .tile,html[data-fw] .list,html[data-fw] .statb
 .fws.on i{outline:3px solid var(--blue);outline-offset:3px}.fws.on i::after{content:"✓";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:1.2rem;text-shadow:0 1px 3px rgba(0,0,0,.6)}
 .fws b{font-size:.8rem;font-weight:600}
 .sheet{position:relative}.xcorner{position:sticky;top:0;float:right;margin:-4px -4px 0 8px;z-index:3}.sheet.nudge{animation:nudge .3s}@keyframes nudge{0%,100%{transform:translateY(0)}40%{transform:translateY(-6px)}}
+.ownnew{text-align:center;margin:2px 0 12px;font-size:1rem}.chip{border:0;border-radius:10px;padding:4px 12px;background:#F5B700;color:#3A2A00;font-weight:800;margin:0 4px}.stats .nnew{color:#B26B00}html[data-theme=dark] .stats .nnew{color:#F5B700}
 .icon-btn{width:42px;height:42px;border-radius:50%;border:1px solid var(--line);background:var(--surface);font-size:1.15rem;flex:none}
 h1{font-size:1.8rem;font-weight:800;letter-spacing:-.02em;margin:6px 0}
 h2{font-size:1.2rem;font-weight:700;margin:0}
@@ -223,6 +224,7 @@ table.st{width:100%;border-collapse:collapse;font-size:.9rem}table.st td,table.s
     <div class="week" id="sWeek" aria-label="Diese Woche"></div>
     <div class="lbl" style="margin-top:6px" id="gTxt"></div>
   </div>
+  <div class="ownnew hidden" id="ownNew">Du hast noch <button class="chip" id="ownChip"></button> zu lernen.</div>
   <button class="primary" id="learnAll">Alle fälligen Karten lernen</button>
   <div class="row" style="margin-top:10px"><button class="secondary" id="newWord" style="flex:1;padding:14px 8px">＋ Neues Wort</button><button class="secondary" id="suggBtn" style="flex:1;padding:14px 8px">💡 Wortvorschläge</button></div>
   <button class="secondary" id="textBtn" style="width:100%;margin-top:10px;padding:14px">📄 Wörter aus Text (Stellenanzeige, Artikel …)</button>
@@ -317,7 +319,8 @@ function countdown(){const t=streak.days[dkey(Date.now())]||{};if(t.met)return {
   if(p.h<18)return {txt:"",cls:""};
   return m<60?{txt:"⏳ "+m+" Min.",cls:"late"}:{txt:"⏳ "+Math.ceil(m/60)+" Std.",cls:""}}
 // Tagesziel: X neue Wörter + alle fälligen Wiederholungen
-const newToday=()=>{const k=dkey(Date.now());let n=0;for(const id in prog)if(prog[id].intro===k)n++;return n};
+const newToday=()=>{const k=dkey(Date.now());let n=0;for(const id in prog)if(prog[id].intro===k&&prog[id].boost!==k)n++;return n};
+let boostIds=new Set();
 const isNew=c=>!st(c);
 const isRev=c=>{const s=st(c);return !!s&&!s.done&&s.due<=today0()};
 function tomorrowCount(){const t1=today0()+86400000,cs=allCards().filter(c=>!user.onlyOwn||isOwn(c));let nw=0,rv=0;cs.forEach(c=>{const s=st(c);if(!s)nw++;else if(!s.done&&s.due<=t1)rv++});return Math.min(nw,streak.ng)+rv}
@@ -539,15 +542,16 @@ async function askJSON(key,prompt,list){
   }
   throw new Error("Kein passendes Modell gefunden. Details: "+String(last).slice(0,160));
 }
-async function translateSentence(key,word,de,sv,dt,dir){
+async function translateSentence(key,word,de,sv,dt,dir,svWord){
   const prompt=`Du hilfst einem deutschsprachigen Erwachsenen, der Business-Schwedisch auf Niveau ${lvl()} lernt, eine Lernkarte zu erstellen.
 Lernwort: "${word}"${de?` (deutsche Bedeutung: ${de})`:""}.
 ${dir==="sv2de"?`Hier ist ein schwedischer Beispielsatz:\n"${sv}"\nÜbersetze ihn in natürliches, idiomatisches Deutsch. Ändere den schwedischen Satz nicht, außer um offensichtliche Tippfehler zu korrigieren.`:`Hier ist ein deutscher Beispielsatz:\n"${dt}"\nÜbersetze ihn in natürliches, idiomatisches Schwedisch, wie es ein Muttersprachler im Büro sagen würde. Verwende darin das Lernwort. Ändere den deutschen Satz nicht, außer um offensichtliche Tippfehler zu korrigieren.`}
 Antworte sofort, ohne lange nachzudenken.
 Markiere im schwedischen Satz das Lernwort in genau der Form, in der es im Satz steht, genau einmal mit geschweiften Klammern.
 Setze im deutschen Satz die Entsprechung des Lernworts samt Artikel in **doppelte Sternchen**.
+Gib außerdem das Lernwort selbst an: "sv" = schwedische Grundform (bei Substantiven mit en/ett davor), "de" = kurze deutsche Bedeutung der Grundform (bei Substantiven mit Artikel, z. B. „das Unternehmen“; bei Verben im Infinitiv), "typ" = eines von Subst., Verb, Partikelverb, Adj., Adv., Ausdruck, Verbausdruck, "info" = Pluralendung bzw. Konjugationsgruppe (1–4).${svWord?` Das schwedische Lernwort ist „${svWord}“.`:""}
 Antworte NUR mit JSON, ohne Erklärung und ohne Codeblock:
-{"s":"Hon har arbetat på samma {företag} i tio år.","d":"Sie arbeitet seit zehn Jahren in **demselben Unternehmen**."}`;
+{"sv":"ett företag","de":"das Unternehmen","typ":"Subst.","info":"-","s":"Hon har arbetat på samma {företag} i tio år.","d":"Sie arbeitet seit zehn Jahren in **demselben Unternehmen**."}`;
   return askJSON(key,prompt);
 }
 const SITS=["eine E-Mail an einen Kunden","ein Teammeeting","ein Telefonat mit einem Lieferanten","ein Gespräch zwischen Chefin und Mitarbeiter","eine Verhandlung","ein Bewerbungsgespräch","eine Präsentation vor der Geschäftsleitung","ein Gespräch in der Kaffeeküche","ein Projekt-Update","ein Gespräch mit der HR-Abteilung","eine Notiz im Protokoll","eine Frage an eine Kollegin"];
@@ -786,12 +790,13 @@ function renderHome(){
   renderWeek();
   $("gTxt").textContent=t.met?"":("Neu "+nt+"/"+streak.ng+" · Wiederholen "+rvl);$("gTxt").classList.toggle("hidden",!!t.met);
   $("noData").classList.toggle("hidden",base.length>0);
+  {const n=allCards().filter(c=>isOwn(c)&&isNew(c)).length;$("ownNew").classList.toggle("hidden",!n);$("ownChip").textContent=n+(n===1?" Wort":" Wörter")}
   const cs=allCards(),due=cs.filter(isRev).length+Math.min(newLeft(),cs.filter(isNew).length); $("learnAll").textContent=due?"Lernen":"Nichts fällig – Freies Üben";
   const g=$("grid");g.innerHTML="";let lastBook="";
   collections().forEach(col=>{const items=cs.filter(col.match),s=statsOf(items);
     if(col.book!==lastBook){lastBook=col.book;g.insertAdjacentHTML("beforeend",`<div class="muted small" style="grid-column:1/-1;font-weight:700;margin-top:6px;text-transform:uppercase;letter-spacing:.04em">${esc(col.book)}</div>`)}
     const b=document.createElement("button");b.className="tile";
-    b.innerHTML=`<h3>${esc(col.name)}</h3><div class="stats"><span>Nicht geübt</span><span>${s.n}</span><span>Lernen</span><span>${s.l}</span><span>Gelernt</span><span>${s.d}</span></div><div class="bar"><i style="width:${items.length?s.d/items.length*100:0}%"></i></div>`;
+    b.innerHTML=`<h3>${esc(col.name)}</h3><div class="stats"><span>Nicht geübt</span><span${col.own&&s.n?' class="nnew"':""}>${s.n}</span><span>Wird gelernt</span><span>${s.l}</span><span>Gelernt</span><span>${s.d}</span></div><div class="bar"><i style="width:${items.length?s.d/items.length*100:0}%"></i></div>`;
     b.onclick=()=>openColl(col.id);g.appendChild(b)});
 }
 let curColl=null;
@@ -908,6 +913,12 @@ function startLearn(filter,back){if(user.onlyOwn&&back==="vHome"){const f0=filte
   queue=[...nwo.slice(0,extraNew||newLeft()),...rv.filter(own),...rv.filter(c=>!own(c))];extraNew=0;
   from=back;show("vLearn");next();
 }
+function startOwnNew(){lastFilter=()=>true;undoStack=[];setTimeout(updUndo);
+  const cs=allCards(),own=isOwn;practice=false;failed=new Set();
+  const on=cs.filter(c=>own(c)&&isNew(c)),rv=cs.filter(isRev).sort((a,b)=>(st(b).lvl||0)-(st(a).lvl||0)),bk=cs.filter(c=>!own(c)&&isNew(c));
+  boostIds=new Set(on.map(c=>c.id));
+  queue=[...on,...rv.filter(own),...rv.filter(c=>!own(c)),...(user.onlyOwn?[]:bk.slice(0,newLeft()))];
+  from="vHome";show("vLearn");next()}
 function startPractice(filter,back){
   const cs=allCards().filter(filter).filter(c=>!(st(c)&&st(c).never));
   for(let i=cs.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[cs[i],cs[j]]=[cs[j],cs[i]]}
@@ -1002,7 +1013,7 @@ function rate(kind){
   const dk=dkey(Date.now());
   undoStack.push({card:c,prev:prog[c.id]?JSON.parse(JSON.stringify(prog[c.id])):null,day:streak.days[dk]?JSON.parse(JSON.stringify(streak.days[dk])):null,best:streak.best,dk,wasFailed:failed.has(c.id),requeued:kind==="no"});
   if(undoStack.length>30)undoStack.shift();
-  if(!practice){const s=prog[c.id]?Object.assign({},prog[c.id]):{lvl:0,intro:dkey(Date.now())};const lvl0=s.lvl||0;
+  if(!practice){const s=prog[c.id]?Object.assign({},prog[c.id]):{lvl:0,intro:dkey(Date.now())};if(!prog[c.id]&&boostIds.has(c.id))s.boost=s.intro;const lvl0=s.lvl||0;
     if(kind==="yes"){if(failed.has(c.id)){}else if(s.lvl>=STEPS.length)s.done=true;else{s.due=today0()+STEPS[s.lvl]*DAY;s.lvl++}}
     else if(kind==="no"){s.lvl=0;s.due=today0()+DAY;s.done=false}
     else{s.done=true;s.never=true}
@@ -1110,7 +1121,8 @@ function editCard(c,fromLearn){
     const key=LS.get("as-key","");if(!key){$("trMsg").textContent="Bitte zuerst unter ⚙︎ deinen API-Schlüssel eintragen.";return}
     const dir=sv&&!dt?"sv2de":dt&&!sv?"de2sv":(lastEdited==="de"?"de2sv":"sv2de");
     const b=$("eTr");b.disabled=true;b.textContent="Übersetze …";$("trMsg").textContent="";
-    try{const o=await translateSentence(key,word,$("eDe").value.trim(),sv,dt.replace(/\*\*/g,""),dir);
+    try{const o=await translateSentence(key,word,$("eDe").value.trim(),sv,dt.replace(/\*\*/g,""),dir,$("eSv").value.trim());
+      if(!$("eDe").value.trim()&&o.de)$("eDe").value=o.de;if(!$("eSv").value.trim()&&o.sv)$("eSv").value=o.sv;if(!$("eInfo").value.trim()&&o.info)$("eInfo").value=o.info;if(o.typ&&isNew&&!$("eTyp").dataset.touched)$("eTyp").value=o.typ;
       const m=(o.s||"").match(/\{(.+?)\}/);$("eS").value=(o.s||"").replace(/[{}]/g,"");$("eForm").value=m?m[1]:"";$("eD").value=o.d||"";
       if(dir==="de2sv")generated=true;lastEdited="";
       $("trMsg").textContent=dir==="sv2de"?"Ins Deutsche übersetzt – bitte kurz prüfen.":"Ins Schwedische übersetzt – bitte kurz prüfen.";
@@ -1119,7 +1131,7 @@ function editCard(c,fromLearn){
   };
   const sync=()=>{const w=$("eT").value==="w";$("vOnly").classList.toggle("hidden",w);$("wOnly").classList.toggle("hidden",!w);$("genRow").classList.toggle("hidden",w);
     $("lDe").textContent=w?"Situation auf Deutsch":"Deutsch";$("lSv").textContent=w?"Schwedische Wendung":"Schwedisch (mit en/ett)"};
-  $("eT").onchange=sync;sync();$("eCancel").onclick=closeSheet;
+  $("eTyp").addEventListener("change",()=>$("eTyp").dataset.touched="1");$("eT").onchange=sync;sync();$("eCancel").onclick=closeSheet;
   $("eSave").onclick=()=>{
     const t=$("eT").value,n={t,de:$("eDe").value.trim(),sv:$("eSv").value.trim(),note:$("eNote").value.trim()};
     if(!n.de||!n.sv){alert("Bitte Deutsch und Schwedisch ausfüllen.");return}
@@ -1359,6 +1371,7 @@ $("setBtn").onclick=settings;
 $("newWord").onclick=()=>{const last=LS.get("as-lastcoll","");const ok=collections().some(x=>x.id===last);
   const mw=user.colls.find(x=>x.name==="Meine Wörter");
   editCard({t:"v",de:"",sv:"",info:"",typ:"Subst.",s:"",d:"",pick:ok?last:(mw?mw.id:"__new__")})};$("newColl").onclick=newColl;
+$("ownChip").onclick=startOwnNew;
 $("learnAll").onclick=()=>{allCards().some(isDue)?startLearn(()=>true,"vHome"):startPractice(()=>true,"vHome")};
 let lastFilter=()=>true;
 $("donePractice").onclick=()=>startPractice(lastFilter,from);
