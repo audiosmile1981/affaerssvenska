@@ -48,6 +48,7 @@ html[data-fw] .card,html[data-fw] .tile,html[data-fw] .list,html[data-fw] .statb
 .fws i{width:54px;height:54px;border-radius:50%;display:block;position:relative;box-shadow:inset 0 0 0 1px rgba(127,127,127,.35)}
 .fws.on i{outline:3px solid var(--blue);outline-offset:3px}.fws.on i::after{content:"✓";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:1.2rem;text-shadow:0 1px 3px rgba(0,0,0,.6)}
 .fws b{font-size:.8rem;font-weight:600}
+.sheet{position:relative}.xcorner{position:sticky;top:0;float:right;margin:-4px -4px 0 8px;z-index:3}.sheet.nudge{animation:nudge .3s}@keyframes nudge{0%,100%{transform:translateY(0)}40%{transform:translateY(-6px)}}
 .icon-btn{width:42px;height:42px;border-radius:50%;border:1px solid var(--line);background:var(--surface);font-size:1.15rem;flex:none}
 h1{font-size:1.8rem;font-weight:800;letter-spacing:-.02em;margin:6px 0}
 h2{font-size:1.2rem;font-weight:700;margin:0}
@@ -1049,7 +1050,9 @@ function updUndo(){$("undoBtn").disabled=!undoStack.length;$("undoBtn").style.op
 
 // ---------- Bearbeiten / Anlegen ----------
 function sheet(html){const r=$("sheetRoot");r.innerHTML=`<div class="sheet-bg"><div class="sheet">${html}</div></div>`;
-  r.firstChild.addEventListener("click",e=>{if(e.target===r.firstChild)closeSheet()});return r}
+  const sh=r.querySelector(".sheet"),edit=!!sh.querySelector("input:not([type=file]),textarea,select");
+  if(edit&&!sh.querySelector(".xbtn")){const x=document.createElement("button");x.className="xbtn xcorner";x.setAttribute("aria-label","Schließen");x.textContent="✕";x.onclick=closeSheet;sh.prepend(x)}
+  r.firstChild.addEventListener("click",e=>{if(e.target!==r.firstChild)return;if(edit){sh.classList.remove("nudge");void sh.offsetWidth;sh.classList.add("nudge");return}closeSheet()});return r}
 const closeSheet=()=>{$("sheetRoot").innerHTML="";setTimeout(syncTryApply,0)};
 function makeGap(sentence,form,c){
   if(!sentence.trim())return "";
