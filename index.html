@@ -149,6 +149,20 @@ textarea.solo{min-height:84px;text-align:left;resize:vertical;font-weight:600}
 .chars button{min-width:50px;font-size:1rem;padding:6px 14px;width:auto;margin:0;border-radius:10px;border:1px solid var(--line);background:var(--field,var(--bg));color:var(--ink);font-family:inherit;font-weight:600;cursor:pointer;-webkit-user-select:none;user-select:none}
 body.kbopen .chars{margin-top:6px;gap:6px}
 body.kbopen .chars button{min-width:42px;font-size:.95rem;padding:3px 10px}
+.expl{margin-top:12px;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:14px 40px 12px 14px;position:relative;font-size:.92rem;line-height:1.5;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.expl p{margin:0 0 8px}.expl p:last-of-type{margin-bottom:0}
+.expl .w{font-weight:800}.expl .w.good{color:#2E9E6A}.expl .w.bad{color:#D9534F}
+html[data-theme="dark"] .expl .w.good{color:#49C38A}html[data-theme="dark"] .expl .w.bad{color:#FF6B6B}
+.expl i{color:var(--muted)}
+.expen{position:absolute;top:8px;right:8px;width:30px;height:30px;margin:0;padding:0;border:none;background:none;color:var(--muted);font-size:1rem;cursor:pointer}
+.expl .keep{display:inline-block;width:auto;margin:10px 0 0;border:1px solid var(--line);background:var(--field,var(--bg));color:var(--muted);border-radius:12px;padding:7px 12px;font:inherit;font-weight:700;font-size:.85rem;cursor:pointer}
+.expl .also{display:inline-block;margin-top:10px;border:1px solid #2E9E6A;color:#2E9E6A;border-radius:12px;padding:6px 12px;font-weight:700;font-size:.85rem}
+html[data-theme="dark"] .expl .also{border-color:#49C38A;color:#49C38A}
+.expl textarea{width:100%;box-sizing:border-box;font:inherit;border-radius:10px;border:1px solid var(--line);background:var(--field,var(--bg));color:var(--ink);padding:8px}
+.exbtns{display:flex;gap:8px;margin-top:8px}.exbtns button{flex:1;margin:0}
+.expl .dots span{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--muted);margin:0 3px;animation:exb 1s infinite}
+.expl .dots span:nth-child(2){animation-delay:.15s}.expl .dots span:nth-child(3){animation-delay:.3s}
+@keyframes exb{0%,100%{opacity:.25}50%{opacity:1}}
 .duphint{margin-top:6px;padding:8px 10px;border-radius:12px;background:var(--blue-soft,rgba(30,91,184,.1));font-size:.9rem;color:var(--ink)}
 .duprow{display:flex;align-items:center;gap:8px;justify-content:space-between}
 .dupbtn{flex:none;background:none;border:1px solid var(--blue);color:var(--blue);border-radius:10px;padding:4px 10px;font:inherit;font-size:.85rem;font-weight:600;cursor:pointer;width:auto;margin:0}
@@ -269,6 +283,7 @@ table.st{width:100%;border-collapse:collapse;font-size:.9rem}table.st td,table.s
   <div class="actions rate hidden" id="actBack">
     <button class="no" id="rNo">✗ Nochmal</button><button class="never" id="rNever">Nie wieder</button><button class="yes" id="rYes">✓ Gewusst</button>
   </div>
+  <div class="expl hidden" id="expl"></div>
   <div class="done hidden" id="done"><b>Geschafft!</b><span id="doneTxt">Für diese Auswahl sind heute keine Karten mehr fällig.</span><br><div class="row" style="gap:8px;justify-content:center;flex-wrap:wrap;margin-top:16px"><button class="secondary" id="doneMore">＋ 5 neue Wörter</button><button class="secondary" id="donePractice">Freies Üben</button></div></div>
 </section>
 
@@ -373,7 +388,7 @@ const plain=s=>norm(s).normalize("NFD").replace(/[\u0300-\u036f]/g,"");
 const core=c=>c.sv.replace(/^\((en|ett)\)\s*/,"").replace(/^(en|ett)\s+/,"").replace(/\s*\(.*?\)\s*/g," ").split("/")[0].trim();
 function answerOf(c){
   if(c.t==="w") return [c.sv].concat(c.alt||[]);
-  const m=c.s&&c.s.match(/\{(.+?)\}/); if(m) return [m[1]];
+  const m=c.s&&c.s.match(/\{(.+?)\}/); if(m) return [m[1]].concat(c.alt||[]);
   const k=core(c); return [k, c.sv.replace(/\s*\(.*?\)\s*/g," ").trim()];
 }
 function lev(a,b){const m=a.length,n=b.length;if(!m)return n;if(!n)return m;let p=Array(n+1).fill(0).map((_,i)=>i);for(let i=1;i<=m;i++){let c=[i];for(let j=1;j<=n;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[n]}
@@ -381,8 +396,6 @@ function grade(c,typed){
   if(!typed.trim()) return "none";
   const ans=answerOf(c);
   if(ans.some(a=>norm(a)===norm(typed))) return "ok";
-  if(ans.some(a=>plain(a)===plain(typed))) return "warn";
-  if(c.t==="w" && ans.some(a=>{const x=plain(a),y=plain(typed);return lev(x,y)<=Math.max(2,Math.round(x.length*.12))})) return "close";
   return "bad";
 }
 function toast(html){const t=document.createElement("div");t.className="toast";t.innerHTML=html;document.body.appendChild(t);setTimeout(()=>t.remove(),2600)}
@@ -979,7 +992,7 @@ const lvlRule=()=>`Länge und Schwierigkeit für Niveau ${lvl()}: ${LVL_RULE[lvl
 const dirOf=c=>{const d=user.dir||"de-sv";if(d==="mix"){let h=0;for(const ch of String(c.id))h=(h*31+ch.charCodeAt(0))>>>0;return (h+new Date().getDate())%2?"sv-de":"de-sv"}return d};
 let curDir="de-sv";
 function next(){
-  $("left").textContent=goalText();tries=0;
+  $("left").textContent=goalText();tries=0;explReset();
   if(!queue.length){["card","actFront","actBack","hintRow"].forEach(i=>$(i).classList.add("hidden"));$("done").classList.remove("hidden");
     $("doneTxt").textContent=practice?"Du hast alle Karten dieser Auswahl einmal frei geübt.":(metToday()?"Tagesziel erreicht.":"Für diese Auswahl ist heute nichts mehr dran.");
     if(!practice&&metToday()){const n=tomorrowCount(),b=document.createElement("b");b.style.display="block";b.style.marginTop="8px";b.textContent="Morgen: "+n+(n===1?" Karte":" Karten");$("doneTxt").appendChild(b)}
@@ -1022,6 +1035,46 @@ function bindChars(){const box=$("chars");if(!box)return;let touched=0;
     b.addEventListener("touchstart",e=>e.preventDefault(),{passive:false});
     b.addEventListener("touchend",e=>{e.preventDefault();touched=Date.now();put(b.dataset.ch)});
     b.addEventListener("click",()=>{if(Date.now()-touched<600)return;put(b.dataset.ch)})})}
+// ---------- Erklärung bei falschem Wort ----------
+function isOtherWord(typed,ans){const y=plain(typed);if(y.length<3)return false;
+  return ans.every(a=>{const x=plain(a);return lev(x,y)>Math.max(2,Math.round(x.length*.3))})}
+let explTok=0;
+function explReset(){explTok++;const b=$("expl");if(b){b.classList.add("hidden");b.innerHTML=""}}
+const explKey=w=>plain(w).replace(/\s+/g," ");
+function explGet(id,w){return ((user.expl||{})[id]||{})[explKey(w)]}
+function explSet(id,w,o){user.expl=user.expl||{};user.expl[id]=user.expl[id]||{};user.expl[id][explKey(w)]=o;saveUser()}
+function explHTML(o){
+  if(o.custom)return `<p>${esc(o.custom).replace(/\n/g,"<br>")}</p>`;
+  if(o.both)return `<p>Hier passen <b>beide</b>: ${esc(o.why||"")}</p>`;
+  return `<p><span class="w good">${esc(o.right||"")}</span> = ${esc(o.rightTxt||"")}${o.rightEx?` <i>${esc(o.rightEx)}</i>`:""}</p><p><span class="w bad">${esc(o.wrong||"")}</span> = ${esc(o.wrongTxt||"")}${o.wrongEx?` <i>${esc(o.wrongEx)}</i>`:""}</p>`}
+function explText(o){if(o.custom)return o.custom;if(o.both)return "Hier passen beide: "+(o.why||"");
+  return `${o.right} = ${o.rightTxt}${o.rightEx?" "+o.rightEx:""}\n${o.wrong} = ${o.wrongTxt}${o.wrongEx?" "+o.wrongEx:""}`}
+function renderExpl(c,typed,o){const b=$("expl");if(!b)return;
+  const kept=(c.alt||[]).some(a=>explKey(a)===explKey(typed));
+  b.innerHTML=`<button class="expen" id="exPen" aria-label="Erklärung bearbeiten">✎</button>${explHTML(o)}${o.both?(kept?`<span class="also">✓ Auch richtig</span>`:`<button class="keep" id="exKeep">Mein Wort als „richtig“ merken</button>`):""}`;
+  b.classList.remove("hidden");
+  const k=$("exKeep");if(k)k.onclick=()=>{keepAlt(c,typed);renderExpl(Object.assign({},c,{alt:(c.alt||[]).concat([typed])}),typed,o)};
+  $("exPen").onclick=()=>{b.innerHTML=`<textarea id="exTxt" rows="4">${esc(explText(o))}</textarea><div class="exbtns"><button class="secondary" id="exCancel">Abbrechen</button><button class="primary" id="exSave">Speichern</button></div>`;
+    $("exCancel").onclick=()=>renderExpl(c,typed,o);
+    $("exSave").onclick=()=>{const t=$("exTxt").value.trim();const n=t?Object.assign({},o,{custom:t}):Object.assign({},o,{custom:""});explSet(c.id,typed,n);renderExpl(c,typed,n)}}}
+function keepAlt(c,typed){const uc=(user.cards||[]).find(x=>x.id===c.id);
+  if(uc){uc.alt=(uc.alt||[]).concat([typed])}else{const e=user.edits[c.id]=user.edits[c.id]||{};e.alt=(e.alt||c.alt||[]).concat([typed])}
+  saveUser()}
+async function showExpl(c,typed,right){const b=$("expl");if(!b)return;const tok=++explTok;
+  const have=explGet(c.id,typed);if(have){renderExpl(c,typed,have);return}
+  const key=LS.get("as-key","");if(!key)return;
+  b.innerHTML='<div class="dots"><span></span><span></span><span></span></div>';b.classList.remove("hidden");
+  const sent=(c.s||"").replace(/\{(.+?)\}/,"$1");
+  const prompt=`Ein Deutscher lernt Business-Schwedisch (Niveau B2). Gesucht war im Satz „${sent}“ (Deutsch: „${String(c.d||"").replace(/\*\*/g,"")}“) das Wort „${right}“ für „${c.de}“. Er hat stattdessen „${typed}“ geschrieben.
+Erkläre sehr einfach und kurz auf Deutsch den Unterschied. Je Wort eine kurze Zeile, was es bedeutet, und ein schwedisches Mini-Beispiel aus zwei bis vier Wörtern. Keine Grammatikbegriffe, keine Einleitung.
+Passt „${typed}“ in genau diesem Satz ebenfalls natürlich und richtig, setze "both":true und erkläre in einem kurzen Satz, warum beide passen.
+Antworte sofort, ohne lange nachzudenken. Antworte NUR mit JSON, ohne Codeblock:
+{"both":false,"right":"${right}","rightTxt":"eine offene Frage wird entschieden","rightEx":"Vädret avgör.","wrong":"${typed}","wrongTxt":"jemand legt etwas fest","wrongEx":"Chefen bestämmer.","why":""}`;
+  let o=null;try{o=await askPlainJSON(key,prompt)}catch(e){}
+  if(tok!==explTok)return;
+  if(!o||(!o.both&&!o.rightTxt)){b.classList.add("hidden");b.innerHTML="";return}
+  explSet(c.id,typed,o);renderExpl(c,typed,o)}
+async function askPlainJSON(key,prompt){const t=await askText(key,prompt,{max:400});const m=String(t||"").match(/\{[\s\S]*\}/);return m?JSON.parse(m[0]):null}
 function reveal(){
   if(revealed)return;
   if(curDir!=="sv-de"&&!tries&&grade(cur,$("gap").value)==="bad"){tries=1;const gp=$("gap"),cd=$("card");
@@ -1043,6 +1096,7 @@ function reveal(){
     if(typed.trim()&&g!=="ok")h+=yoursHTML(typed,ans);
   }
   h+=`<div class="msg ${msgs[g][0]}">${msgs[g][1]}</div>`;
+  if(g==="bad"&&c.t!=="w"&&curDir!=="sv-de"&&isOtherWord(typed,ans))setTimeout(()=>showExpl(c,typed.trim(),ans[0]),30);
   const src=c.note||"";
   if(src)h+=`<div class="src">${esc(src)}</div>`;
   const say=sayOf(c);
@@ -1211,7 +1265,7 @@ function editCard(c,fromLearn){
     const t=$("eT").value,n={t,de:$("eDe").value.trim(),sv:$("eSv").value.trim(),note:$("eNote").value.trim()};
     if(!n.de||!n.sv){alert("Bitte Deutsch und Schwedisch ausfüllen.");return}
     if(t==="w"){Object.assign(n,{typ:"Wendung",info:"",s:"",d:"",alt:$("eAlt").value.split("\n").map(x=>x.trim()).filter(Boolean)})}
-    else{n.typ=$("eTyp").value;n.info=$("infoRow").classList.contains("hidden")?"":$("eInfo").value.trim();n.alt=[];
+    else{n.typ=$("eTyp").value;n.info=$("infoRow").classList.contains("hidden")?"":$("eInfo").value.trim();n.alt=(c.alt||[]).slice();
       const s=makeGap($("eS").value.trim(),$("eForm").value,n);
       if(s===null){alert("Ich finde das Wort nicht im Satz. Bitte trag unter „Wort im Satz“ genau die Form ein, die im Satz steht.");return}
       n.s=s;let d=$("eD").value.trim();
