@@ -388,7 +388,7 @@ function grade(c,typed){
 function toast(html){const t=document.createElement("div");t.className="toast";t.innerHTML=html;document.body.appendChild(t);setTimeout(()=>t.remove(),2600)}
 let actx=null;
 const SND=()=>LS.get("as-sound",true);
-function ac(){if(!SND())return null;if(!actx){setSess("ambient");try{actx=new (window.AudioContext||window.webkitAudioContext)()}catch(e){return null}}if(actx.state==="suspended")actx.resume();clearTimeout(ac.t);ac.t=setTimeout(()=>{try{actx.suspend()}catch(e){}},2500);return actx}
+function ac(){if(!SND())return null;if(!actx){setSess("playback");try{actx=new (window.AudioContext||window.webkitAudioContext)()}catch(e){return null}}if(actx.state==="suspended")actx.resume();clearTimeout(ac.t);ac.t=setTimeout(()=>{try{actx.suspend()}catch(e){}},2500);return actx}
 function tone(f,t0,dur,type,vol,f2){const a=ac();if(!a)return;const o=a.createOscillator(),g=a.createGain(),s=a.currentTime+t0;
   o.type=type||"sine";o.frequency.setValueAtTime(f,s);if(f2)o.frequency.exponentialRampToValueAtTime(f2,s+dur);
   g.gain.setValueAtTime(0,s);g.gain.linearRampToValueAtTime(vol||.2,s+.015);g.gain.exponentialRampToValueAtTime(.001,s+dur);o.connect(g).connect(a.destination);o.start(s);o.stop(s+dur+.05)}
@@ -429,13 +429,13 @@ function ttsUrl(text){const {key,voice}=ttsCfg(text);if(!key||!voice)return Prom
   ttsMem.set(k,p);p.catch(()=>ttsMem.delete(k));return p}
 function ttsPrefetch(text){const {key,voice}=ttsCfg(text);if(key&&voice&&SND()&&navigator.onLine!==false)ttsUrl(text).catch(()=>{})}
 function ttsPlay(text){
-  if(!ttsEl){ttsEl=new Audio();ttsEl.setAttribute("playsinline","");ttsEl.onended=()=>setSess("ambient")}
+  if(!ttsEl){ttsEl=new Audio();ttsEl.setAttribute("playsinline","");ttsEl.onended=()=>{}}
   try{ttsEl.pause()}catch(e){}
-  setSess("transient");
+  setSess("playback");
   if(!ttsEl.dataset.primed){ttsEl.dataset.primed=1;ttsEl.src=SILENT;ttsEl.play().catch(()=>{})}
   return ttsUrl(text).then(u=>{ttsEl.src=u;return ttsEl.play()})}
 function stopSpeech(){try{speechSynthesis.cancel()}catch(e){}try{if(ttsEl)ttsEl.pause()}catch(e){}}
-function speakDevice(text){if(!("speechSynthesis" in window))return;if(!voice||!/oskar/i.test(voice.name))pickVoice();speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang="sv-SE";if(voice)u.voice=voice;speechSynthesis.speak(u)}
+function speakDevice(text){if(!("speechSynthesis" in window))return;setSess("playback");if(!voice||!/oskar/i.test(voice.name))pickVoice();speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang="sv-SE";if(voice)u.voice=voice;speechSynthesis.speak(u)}
 function speak(text){stopSpeech();const {key,voice}=ttsCfg(text);
   if(key&&voice&&navigator.onLine!==false){ttsPlay(text).catch(()=>speakDevice(text));return}
   speakDevice(text)}
@@ -942,8 +942,10 @@ function startLearn(filter,back){if(user.onlyOwn&&back==="vHome"){const f0=filte
   const cs=allCards().filter(filter);
   practice=false;failed=new Set();
   const rv=cs.filter(isRev).sort((a,b)=>(st(b).lvl||0)-(st(a).lvl||0));
-  const own=isOwn;const nw=cs.filter(isNew);const nwo=[...nw.filter(own),...nw.filter(c=>!own(c))];
-  queue=[...nwo.slice(0,extraNew||newLeft()),...rv.filter(own),...rv.filter(c=>!own(c))];extraNew=0;
+  // Reihenfolge: eigene neue Wörter → fällige Wiederholungen → neue Buchwörter
+  const own=isOwn,nw=cs.filter(isNew),on=nw.filter(own),bk=nw.filter(c=>!own(c));
+  boostIds=new Set(on.map(c=>c.id));
+  queue=[...on,...rv.filter(own),...rv.filter(c=>!own(c)),...bk.slice(0,extraNew||newLeft())];extraNew=0;
   from=back;show("vLearn");next();
 }
 function startOwnNew(){lastFilter=()=>true;undoStack=[];setTimeout(updUndo);
