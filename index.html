@@ -163,6 +163,8 @@ html[data-theme="dark"] .expl .also{border-color:#49C38A;color:#49C38A}
 .expl .dots span{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--muted);margin:0 3px;animation:exb 1s infinite}
 .expl .dots span:nth-child(2){animation-delay:.15s}.expl .dots span:nth-child(3){animation-delay:.3s}
 @keyframes exb{0%,100%{opacity:.25}50%{opacity:1}}
+.keptrow{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;margin-top:6px;background:var(--field,var(--bg));font-size:.9rem}
+.keptx{width:30px;height:30px;flex:none;margin:0;padding:0;border-radius:50%;border:1px solid var(--line);background:none;color:var(--muted);cursor:pointer}
 .duphint{margin-top:6px;padding:8px 10px;border-radius:12px;background:var(--blue-soft,rgba(30,91,184,.1));font-size:.9rem;color:var(--ink)}
 .duprow{display:flex;align-items:center;gap:8px;justify-content:space-between}
 .dupbtn{flex:none;background:none;border:1px solid var(--blue);color:var(--blue);border-radius:10px;padding:4px 10px;font:inherit;font-size:.85rem;font-weight:600;cursor:pointer;width:auto;margin:0}
@@ -1041,23 +1043,38 @@ function isOtherWord(typed,ans){const y=plain(typed);if(y.length<3)return false;
 let explTok=0;
 function explReset(){explTok++;const b=$("expl");if(b){b.classList.add("hidden");b.innerHTML=""}}
 const explKey=w=>plain(w).replace(/\s+/g," ");
-function explGet(id,w){return ((user.expl||{})[id]||{})[explKey(w)]}
+function explGet(id,w){const o=((user.expl||{})[id]||{})[explKey(w)];return o&&o.v===2?o:null}
 function explSet(id,w,o){user.expl=user.expl||{};user.expl[id]=user.expl[id]||{};user.expl[id][explKey(w)]=o;saveUser()}
 function explHTML(o){
   if(o.custom)return `<p>${esc(o.custom).replace(/\n/g,"<br>")}</p>`;
+  const pat=o.pattern?`<p>${esc(o.pattern)}</p>`:"";
+  if(o.kind==="none")return `<p><span class="w bad">${esc(o.wrong||"")}</span> gibt es im Schwedischen nicht.${o.near?` Du denkst vielleicht an <b>${esc(o.near)}</b>${o.nearTxt?` (= ${esc(o.nearTxt)})`:""}.`:""}</p><p><span class="w good">${esc(o.right||"")}</span> = ${esc(o.rightTxt||"")}${o.rightEx?` <i>${esc(o.rightEx)}</i>`:""}</p>${pat}`;
+  if(o.kind==="false")return `<p>Achtung, falscher Freund: <span class="w bad">${esc(o.wrong||"")}</span> heißt ${esc(o.wrongTxt||"")}${o.wrongEx?` <i>${esc(o.wrongEx)}</i>`:""}</p><p><span class="w good">${esc(o.right||"")}</span> = ${esc(o.rightTxt||"")}${o.rightEx?` <i>${esc(o.rightEx)}</i>`:""}</p>${pat}`;
   if(o.both)return `<p>Hier passen <b>beide</b>: ${esc(o.why||"")}</p>`;
-  return `<p><span class="w good">${esc(o.right||"")}</span> = ${esc(o.rightTxt||"")}${o.rightEx?` <i>${esc(o.rightEx)}</i>`:""}</p><p><span class="w bad">${esc(o.wrong||"")}</span> = ${esc(o.wrongTxt||"")}${o.wrongEx?` <i>${esc(o.wrongEx)}</i>`:""}</p>`}
+  return `<p><span class="w good">${esc(o.right||"")}</span> = ${esc(o.rightTxt||"")}${o.rightEx?` <i>${esc(o.rightEx)}</i>`:""}</p><p><span class="w bad">${esc(o.wrong||"")}</span> = ${esc(o.wrongTxt||"")}${o.wrongEx?` <i>${esc(o.wrongEx)}</i>`:""}</p>${pat}`}
 function explText(o){if(o.custom)return o.custom;if(o.both)return "Hier passen beide: "+(o.why||"");
+  const pt=o.pattern?"\n"+o.pattern:"";
+  if(o.kind==="none")return `${o.wrong} gibt es im Schwedischen nicht.${o.near?" Du denkst vielleicht an "+o.near+(o.nearTxt?" (= "+o.nearTxt+")":"")+".":""}\n${o.right} = ${o.rightTxt}${o.rightEx?" "+o.rightEx:""}${pt}`;
+  if(o.kind==="false")return `Achtung, falscher Freund: ${o.wrong} heißt ${o.wrongTxt}${o.wrongEx?" "+o.wrongEx:""}\n${o.right} = ${o.rightTxt}${o.rightEx?" "+o.rightEx:""}${pt}`;
   return `${o.right} = ${o.rightTxt}${o.rightEx?" "+o.rightEx:""}\n${o.wrong} = ${o.wrongTxt}${o.wrongEx?" "+o.wrongEx:""}`}
 function renderExpl(c,typed,o){const b=$("expl");if(!b)return;
-  const kept=(c.alt||[]).some(a=>explKey(a)===explKey(typed));
+  const kept=(c.alt||[]).some(a=>explKey(a)===explKey(typed))||((user.kept||{})[c.id]||[]).some(a=>explKey(a)===explKey(typed));
   b.innerHTML=`<button class="expen" id="exPen" aria-label="Erklärung bearbeiten">✎</button>${explHTML(o)}${o.both?(kept?`<span class="also">✓ Auch richtig</span>`:`<button class="keep" id="exKeep">Mein Wort als „richtig“ merken</button>`):""}`;
   b.classList.remove("hidden");
   const k=$("exKeep");if(k)k.onclick=()=>{keepAlt(c,typed);renderExpl(Object.assign({},c,{alt:(c.alt||[]).concat([typed])}),typed,o)};
   $("exPen").onclick=()=>{b.innerHTML=`<textarea id="exTxt" rows="4">${esc(explText(o))}</textarea><div class="exbtns"><button class="secondary" id="exCancel">Abbrechen</button><button class="primary" id="exSave">Speichern</button></div>`;
     $("exCancel").onclick=()=>renderExpl(c,typed,o);
     $("exSave").onclick=()=>{const t=$("exTxt").value.trim();const n=t?Object.assign({},o,{custom:t}):Object.assign({},o,{custom:""});explSet(c.id,typed,n);renderExpl(c,typed,n)}}}
-function keepAlt(c,typed){const uc=(user.cards||[]).find(x=>x.id===c.id);
+function unkeepAlt(id,w){const k=explKey(w),f=a=>(a||[]).filter(x=>explKey(x)!==k);
+  const uc=(user.cards||[]).find(x=>x.id===id);if(uc)uc.alt=f(uc.alt);else if(user.edits[id]){user.edits[id].alt=f(user.edits[id].alt)}
+  if(user.kept&&user.kept[id]){user.kept[id]=f(user.kept[id]);if(!user.kept[id].length)delete user.kept[id]}
+  saveUser()}
+function keptHTML(){const all=allCards(),rows=[];Object.entries(user.kept||{}).forEach(([id,ws])=>{const c=all.find(x=>x.id===id);if(!c)return;
+  ws.forEach(w=>rows.push(`<div class="keptrow"><span>${esc(c.de)} · ${esc(answerOf(c)[0])} → <b>${esc(w)}</b></span><button class="keptx" data-id="${esc(id)}" data-w="${esc(w)}" aria-label="Zurücknehmen">✕</button></div>`))});
+  return rows.join("")}
+function bindKept(){const box=$("keptList");if(!box)return;const h=keptHTML();box.innerHTML=h;$("keptWrap").classList.toggle("hidden",!h);
+  box.querySelectorAll(".keptx").forEach(b=>b.onclick=()=>{unkeepAlt(b.dataset.id,b.dataset.w);bindKept()})}
+function keepAlt(c,typed){user.kept=user.kept||{};user.kept[c.id]=(user.kept[c.id]||[]).concat([typed]);const uc=(user.cards||[]).find(x=>x.id===c.id);
   if(uc){uc.alt=(uc.alt||[]).concat([typed])}else{const e=user.edits[c.id]=user.edits[c.id]||{};e.alt=(e.alt||c.alt||[]).concat([typed])}
   saveUser()}
 async function showExpl(c,typed,right){const b=$("expl");if(!b)return;const tok=++explTok;
@@ -1066,13 +1083,18 @@ async function showExpl(c,typed,right){const b=$("expl");if(!b)return;const tok=
   b.innerHTML='<div class="dots"><span></span><span></span><span></span></div>';b.classList.remove("hidden");
   const sent=(c.s||"").replace(/\{(.+?)\}/,"$1");
   const prompt=`Ein Deutscher lernt Business-Schwedisch (Niveau B2). Gesucht war im Satz „${sent}“ (Deutsch: „${String(c.d||"").replace(/\*\*/g,"")}“) das Wort „${right}“ für „${c.de}“. Er hat stattdessen „${typed}“ geschrieben.
-Erkläre sehr einfach und kurz auf Deutsch den Unterschied. Je Wort eine kurze Zeile, was es bedeutet, und ein schwedisches Mini-Beispiel aus zwei bis vier Wörtern. Keine Grammatikbegriffe, keine Einleitung.
-Passt „${typed}“ in genau diesem Satz ebenfalls natürlich und richtig, setze "both":true und erkläre in einem kurzen Satz, warum beide passen.
+Bestimme zuerst ehrlich, welcher Fall vorliegt, und setze "kind":
+- "none": „${typed}“ ist kein existierendes schwedisches Wort (auch keine gültige Zusammensetzung). Sage das klar, nenne NICHT „ungebräuchlich“. Gibt es ein ähnliches echtes Wort, an das er gedacht haben könnte, gib es in "near" mit kurzer deutscher Bedeutung in "nearTxt", sonst lass beides leer. Für „${typed}“ KEIN Beispiel.
+- "false": „${typed}“ ist ein falscher Freund (sieht aus wie ein deutsches Wort, bedeutet aber etwas anderes). "wrongTxt" = was es wirklich heißt.
+- "other": ein echtes schwedisches Wort, das hier nicht passt.
+- "both": „${typed}“ passt in genau diesem Satz ebenfalls natürlich und richtig; dann "both":true und in "why" ein kurzer Satz, warum beide passen.
+Erkläre sehr einfach und kurz auf Deutsch. "rightTxt" und "wrongTxt" je eine kurze Zeile, "rightEx" und "wrongEx" je ein schwedisches Mini-Beispiel aus zwei bis vier Wörtern, die Beispiele für beide Wörter müssen verschieden sein. Steckt hinter dem Fehler ein Muster (z. B. Zusammensetzungen mit „löne-“ statt „lön-“), beschreibe es in "pattern" in einem kurzen Satz, sonst leer. Keine Grammatikbegriffe, keine Einleitung.
 Antworte sofort, ohne lange nachzudenken. Antworte NUR mit JSON, ohne Codeblock:
-{"both":false,"right":"${right}","rightTxt":"eine offene Frage wird entschieden","rightEx":"Vädret avgör.","wrong":"${typed}","wrongTxt":"jemand legt etwas fest","wrongEx":"Chefen bestämmer.","why":""}`;
+{"kind":"other","both":false,"right":"${right}","rightTxt":"…","rightEx":"…","wrong":"${typed}","wrongTxt":"…","wrongEx":"…","near":"","nearTxt":"","pattern":"","why":""}`;
   let o=null;try{o=await askPlainJSON(key,prompt)}catch(e){}
   if(tok!==explTok)return;
   if(!o||(!o.both&&!o.rightTxt)){b.classList.add("hidden");b.innerHTML="";return}
+  o.v=2;if(o.kind==="both")o.both=true;if(o.kind==="none"){o.wrongEx=""}
   explSet(c.id,typed,o);renderExpl(c,typed,o)}
 async function askPlainJSON(key,prompt){const t=await askText(key,prompt,{max:400});const m=String(t||"").match(/\{[\s\S]*\}/);return m?JSON.parse(m[0]):null}
 function reveal(){
@@ -1403,6 +1425,7 @@ function settings(){
    ${EMBEDDED?"":'<button class="secondary" id="sLoad" style="width:100%">Karten laden (Datei)</button>'}
    <a class="secondary btnlink" href="https://claude.ai/artifact/3pAhjix3ocXyFfxuupeEUY" target="_blank" rel="noopener" style="display:block;text-align:center;width:100%;margin-top:8px;text-decoration:none">Kartenwerkstatt öffnen ↗</a>
    <button class="secondary" id="sWerk" style="width:100%;margin-top:8px">Werkstatt-Karten importieren</button>
+   <div id="keptWrap" class="hidden"><label>Gemerkte Wörter</label><div id="keptList"></div></div>
 </div>
 <div class="spg hidden" data-pg="konto">
    <label>Anthropic-API-Schlüssel</label><input id="sKey" type="password" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="sk-ant-…" value="${esc(LS.get("as-key",""))}">
@@ -1454,7 +1477,7 @@ function settings(){
   $("sBack").onclick=()=>go("");
   $("fwDark").parentNode.addEventListener("click",e=>{const b=e.target.closest(".fws");if(!b)return;const s=fwSel();s[b.dataset.fwk]=b.dataset.fwid;LS.set("as-fw",s);setTheme(b.dataset.fwk);fwRows();menuVals()});
   go("");
-  $("sWerk").onclick=()=>{fileMode="werkstatt";$("fileIn").click()};
+  $("sWerk").onclick=()=>{fileMode="werkstatt";$("fileIn").click()};bindKept();
   $("sExport").onclick=()=>{const blob=new Blob([JSON.stringify({backup:1,user,prog,streak})],{type:"application/json"});
     const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="affarssvenska-sicherung-"+dkey(Date.now())+".json";document.body.appendChild(a);a.click();a.remove()};
 }
@@ -1691,6 +1714,11 @@ $("sndBtn").onclick=()=>{LS.set("as-sound",!SND());updSnd();if(!SND())stopSpeech
 updSnd();
 // ---------- Eigene Karten an das neue Formenfeld anpassen ----------
 function migrateNotes(){let ch=0;
+  // vor diesem Update gemerkte Wörter in die Liste „Gemerkte Wörter“ übernehmen
+  user.kept=user.kept||{};const addK=(id,alt)=>{(alt||[]).forEach(w=>{const l=user.kept[id]=user.kept[id]||[];if(!l.some(x=>explKey(x)===explKey(w))){l.push(w);ch=1}})};
+  (user.cards||[]).forEach(c=>{if(c.t!=="w"&&c.alt&&c.alt.length)addK(c.id,c.alt)});
+  Object.entries(user.edits||{}).forEach(([id,e])=>{const b0=base.find(x=>x.id===id);if(e.alt&&e.alt.length&&b0&&b0.t!=="w")addK(id,e.alt)});
+  Object.keys(user.kept).forEach(k=>{if(!user.kept[k].length)delete user.kept[k]});
   (user.cards||[]).forEach(c=>{if(c.note==="Aus deinem Text"){c.note="";ch=1}});
   Object.values(user.edits||{}).forEach(e=>{if(e.note==="Aus deinem Text"){e.note="";ch=1}});
   // Bearbeitungen von Buchkarten: alte Formenangaben verwerfen, wenn das Wort selbst nicht geändert wurde
