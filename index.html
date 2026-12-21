@@ -106,7 +106,7 @@ h2{font-size:1.2rem;font-weight:700;margin:0}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:24px;padding:20px 18px;text-align:center;touch-action:pan-y;transition:transform .2s}
 .cardtop{display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:.8rem;margin-bottom:10px}
 .cardtop button{background:none;border:0;color:var(--muted);font-size:1.1rem;padding:4px}
-.de-word{font-size:1.6rem;font-weight:800;display:inline-block;border-bottom:3px solid var(--blue);padding-bottom:4px;line-height:1.25}
+.de-word{font-size:1.6rem;font-weight:800;display:inline-block;max-width:100%;border-bottom:3px solid var(--blue);padding-bottom:4px;line-height:1.25}
 .de-word.w{font-size:1.2rem;font-weight:700}
 .typ{font-size:.85rem;color:var(--muted);margin-left:6px}
 .lemma{margin-top:12px;font-size:1.15rem;font-weight:700;color:var(--blue);min-height:1.5em}
@@ -1020,7 +1020,7 @@ function next(){
   if(curDir!=="sv-de")h+=`<div class="chars" id="chars">${["å","ö","ä"].map(ch=>`<button type="button" data-ch="${ch}">${ch}</button>`).join("")}</div>`;
   h+=copyRow(c);
   h+=`<div class="incard"><button class="hintbtn" id="hint2" type="button">Hinweis</button><button class="primary" id="check2" type="button">Aufdecken</button></div>`;
-  $("card").innerHTML=h;$("card").style.transform="";$("card").classList.remove("rev");
+  $("card").innerHTML=h;fitWords();$("card").style.transform="";$("card").classList.remove("rev");
   $("editCur").onclick=()=>editCard(c,true);
   $("check2").onclick=reveal;$("hint2").onclick=hint;bindCopy(c);if(curDir==="sv-de"){$("hintRow").classList.add("hidden");$("hint2").style.display="none"}
   bindChars();
@@ -1099,6 +1099,13 @@ Antworte sofort, ohne lange nachzudenken. Antworte NUR mit JSON, ohne Codeblock:
   o.v=3;if(o.kind==="both")o.both=true;if(o.kind==="none"){o.wrongEx=""}
   explSet(c.id,typed,o);renderExpl(c,typed,o)}
 async function askPlainJSON(key,prompt){const t=await askText(key,prompt,{max:400,models:["claude-sonnet-5-5","claude-haiku-5-5"]});const m=String(t||"").match(/\{[\s\S]*\}/);return m?JSON.parse(m[0]):null}
+// Lange Wörter (z. B. Verbrauchsgüterkaufgesetz) passend verkleinern, notfalls umbrechen
+function fitWords(){const card=$("card");if(!card)return;const max=card.clientWidth-40;
+  card.querySelectorAll(".de-word").forEach(el=>{el.style.fontSize="";el.style.overflowWrap="";
+    const base=parseFloat(getComputedStyle(el).fontSize);let f=base;
+    while(el.scrollWidth>max&&f>base*.55){f-=1;el.style.fontSize=f+"px"}
+    if(el.scrollWidth>max){el.style.overflowWrap="anywhere";el.style.maxWidth=max+"px"}})}
+addEventListener("resize",()=>{try{fitWords()}catch(e){}});
 function reveal(){
   if(revealed)return;
   if(curDir!=="sv-de"&&!tries&&grade(cur,$("gap").value)==="bad"){tries=1;const gp=$("gap"),cd=$("card");
@@ -1126,7 +1133,7 @@ function reveal(){
   const say=sayOf(c);
   h+=`<div class="tools"><button class="tool" id="say">🔊 ${c.t==="w"||!c.s?"Anhören":"Satz"}</button>${copyBtns(c)}</div>`;
   h+=reviewInfo(c);
-  $("card").innerHTML=h;$("card").classList.add("rev");$("editCur").onclick=()=>editCard(c,true);$("say").onclick=()=>speak(say);bindCopy(c);
+  $("card").innerHTML=h;fitWords();$("card").classList.add("rev");$("editCur").onclick=()=>editCard(c,true);$("say").onclick=()=>speak(say);bindCopy(c);
   $("actFront").classList.add("hidden");$("hintRow").classList.add("hidden");$("actBack").classList.remove("hidden");
   if(SND())speak(say);
 }
